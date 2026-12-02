@@ -3,13 +3,12 @@ declare(strict_types=1);
 
 namespace DiMaria\Services;
 
-use DiMaria\Sms\BeemProvider;
 use DiMaria\Sms\RodSmsProvider;
 use DiMaria\Sms\SmsProviderInterface;
 
 /**
  * SMS with provider failover.
- * Order via SMS_PROVIDERS env, e.g. rodsms,beem
+ * Order via SMS_PROVIDERS env (default: rodsms only)
  */
 final class SmsService
 {
@@ -112,16 +111,15 @@ final class SmsService
     {
         $map = [
             'rodsms' => new RodSmsProvider(),
-            'beem' => new BeemProvider(),
         ];
-        $order = array_filter(array_map('trim', explode(',', (string) env('SMS_PROVIDERS', 'rodsms,beem'))));
+        $order = array_filter(array_map('trim', explode(',', (string) env('SMS_PROVIDERS', 'rodsms'))));
         $list = [];
         foreach ($order as $name) {
             if (isset($map[$name])) {
                 $list[] = $map[$name];
             }
         }
-        return $list ?: array_values($map);
+        return $list ?: [new RodSmsProvider()];
     }
 
     private function normalizePhone(string $phone): string

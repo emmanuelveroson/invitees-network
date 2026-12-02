@@ -14,6 +14,11 @@ use DiMaria\Services\RouterService;
 
 $pdo = Database::pdo();
 $svc = new RouterService($pdo);
+
+// Auto-register MikroTik from env before poll
+$tenantId = (int) env('MIKROTIK_TENANT_ID', 1);
+$svc->ensureEnvRouter($tenantId);
+
 $routers = $pdo->query("SELECT * FROM routers WHERE vendor = 'mikrotik'")->fetchAll();
 
 foreach ($routers as $r) {

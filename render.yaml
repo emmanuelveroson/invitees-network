@@ -9,48 +9,57 @@ services:
     healthCheckPath: /api/health
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    domains:
+      - www.inviteescard.com
+      - inviteescard.com
     envVars:
       - key: APP_NAME
         value: INVITEES NETWORK
       - key: APP_DEBUG
         value: "false"
       - key: APP_URL
-        sync: false
+        value: https://www.inviteescard.com
       - key: DB_DRIVER
         value: sqlite
+      - key: DB_DATABASE
+        value: storage/data/invitees.sqlite
       - key: SMS_PROVIDERS
-        value: rodsms,beem
+        value: rodsms
       - key: SMS_SENDER_ID
         value: INVITEES
       - key: RODSMS_SENDER_ID
-        value: INVITEES
-      - key: BEEM_SENDER_ID
         value: INVITEES
       - key: SNIPPE_API_VERSION
         value: "2026-01-25"
       - key: SNIPPE_BASE_URL
         value: https://api.snippe.sh
+      - key: SNIPPE_WEBHOOK_URL
+        value: https://www.inviteescard.com/api/webhooks/snippe
       - key: MAIL_FROM_NAME
         value: INVITEES NETWORK
+      - key: MAIL_FROM
+        value: noreply@inviteescard.com
+      - key: MIKROTIK_AUTO_PROVISION
+        value: "true"
+      - key: MIKROTIK_NAME
+        value: Core-Auto
+      - key: MIKROTIK_HOST
+        sync: false
+      - key: MIKROTIK_USER
+        sync: false
+      - key: MIKROTIK_PASS
+        sync: false
+      - key: MIKROTIK_TENANT_ID
+        value: "1"
       - key: RODSMS_API_KEY
         sync: false
-      - key: BEEM_ACCESS_KEY
-        sync: false
-      - key: BEEM_API_KEY
-        sync: false
-      - key: BEEM_SECRET_KEY
-        sync: false
       - key: RESEND_API_KEY
-        sync: false
-      - key: MAIL_FROM
         sync: false
       - key: SNIPPE_SECRET_KEY
         sync: false
       - key: SNIPPE_API_KEY
         sync: false
       - key: SNIPPE_WEBHOOK_SECRET
-        sync: false
-      - key: SNIPPE_WEBHOOK_URL
         sync: false
 
   - type: cron
@@ -64,5 +73,15 @@ services:
     envVars:
       - key: DB_DRIVER
         value: sqlite
+      - key: DB_DATABASE
+        value: storage/data/invitees.sqlite
       - key: APP_DEBUG
         value: "false"
+      - key: MIKROTIK_HOST
+        sync: false
+      - key: MIKROTIK_USER
+        sync: false
+      - key: MIKROTIK_PASS
+        sync: false
+      - key: MIKROTIK_TENANT_ID
+        value: "1"

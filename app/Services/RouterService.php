@@ -96,6 +96,40 @@ final class RouterService
         return $out;
     }
 
+    /** Ensure env-based MikroTik is present for the tenant (no-op if MIKROTIK_HOST empty). */
+    public function ensureEnvRouter(int $tenantId): ?array
+    {
+        $hostRaw = trim((string) env('MIKROTIK_HOST', ''));
+        if ($hostRaw === '') {
+            return null;
+        }
+        $port = (int) env('MIKROTIK_PORT', 8728);
+        $hostKey = $hostRaw;
+        if (!str_contains($hostRaw, ':') && $port !== 8728) {
+            $hostKey = $hostRaw . ':' . $port;
+        }
+        $user = (string) env('MIKROTIK_USER', 'admin');
+        $pass = (string) env('MIKROTIK_PASS', '');
+        $name = (string) env('MIKROTIK_NAME', 'Core-Auto');
+
+        $stmt = $this->db->prepare('SELECT * FROM routers WHERE tenant_id = ? AND (host = ? OR host = ?) LIMIT 1');
+        $stmt->execute([$tenantId, $hostRaw, $hostKey]);
+        $row = $stmt->fetch();
+        if ($row) {
+            $this->db->prepare(
+                'UPDATE routers SET name = ?, api_user = ?, api_pass_enc = ?, vendor = ?, host = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+            )->execute([$name, $user, $pass, 'mikrotik', $hostKey, (int) $row['id']]);
+            return $this->get((int) $row['id']);
+        }
+        return $this->create($tenantId, [
+            'name' => $name,
+            'host' => $hostKey,
+            'api_user' => $user,
+            'api_pass' => $pass,
+            'vendor' => 'mikrotik',
+        ]);
+    }
+
     /**
      * Grant access on the first online (or first) MikroTik for the tenant.
      * @return array{ok:bool,message:string,router_id?:int,username?:string}
@@ -108,9 +142,28 @@ final class RouterService
         ?string $mac = null,
         ?string $comment = null
     ): array {
+        $this->ensureEnvRouter($tenantId);
         $routers = $this->listForTenant($tenantId);
         if (!$routers) {
-            return ['ok' => false, 'message' => 'No routers configured for this tenant'];
+            // Direct env fallback (even without DB row write success)
+            $hostRaw = trim((string) env('MIKROTIK_HOST', ''));
+            if ($hostRaw === '') {
+                return ['ok' => false, 'message' => 'No routers configured for this tenant'];
+            }
+            $host = $hostRaw;
+            $port = (int) env('MIKROTIK_PORT', 8728);
+            if (str_contains($hostRaw, ':')) {
+                [$host, $p] = explode(':', $hostRaw, 2);
+                $port = (int) $p ?: $port;
+            }
+            $client = new MikroTikClient(
+                $host,
+                (string) env('MIKROTIK_USER', 'admin'),
+                (string) env('MIKROTIK_PASS', ''),
+                $port
+            );
+            $limit = $this->formatUptime($durationMinutes);
+            return $client->grantHotspotUser($username, $password, $limit, $mac, 'default', $comment);
         }
 
         // Prefer online routers with credentials

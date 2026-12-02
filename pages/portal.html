@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="sw" data-theme="invitees">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Karibu — INVITEES NETWORK Wi-Fi</title>
+<title>Karibu â€” INVITEES NETWORK Wi-Fi</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/css/theme.css">
@@ -18,7 +18,10 @@
   .trust-row{ display:flex; justify-content:center; gap:16px; flex-wrap:wrap;}
   .trust-item{ display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:rgba(255,255,255,.85);}
   .trust-item svg{ width:13px; height:13px;}
-  .pkg-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-bottom:22px;}
+  .auto-pkg{ text-align:center; padding:22px 18px; margin-bottom:16px; border-radius:18px; background:rgba(0,21,100,.04); border:1px solid rgba(0,21,100,.08);}
+  .auto-pkg .pname{ font-weight:800; font-size:16px; margin-bottom:4px;}
+  .auto-pkg .pprice{ font-size:28px; font-weight:800; color:var(--accent); letter-spacing:-.02em;}
+  .auto-pkg .pmeta{ font-size:12px; font-weight:600; color:var(--text-dim); margin-top:4px;}
   #portalFeedback{ margin:10px 0 0; font-size:12.5px; font-weight:700; }
 </style>
 </head>
@@ -34,7 +37,7 @@
 
     <div class="portal-hero" style="background:var(--accent-grad); box-shadow:var(--shadow-pop);">
       <h1>Karibu INVITEES Wi-Fi</h1>
-      <p>Ungana, nunua kifurushi au tumia voucher</p>
+      <p>Lipia na unganishwa papo hapo, au tumia voucher</p>
       <div class="trust-row">
         <div class="trust-item"><i data-lucide="shield-check"></i> Salama</div>
         <div class="trust-item"><i data-lucide="zap"></i> Haraka</div>
@@ -43,17 +46,21 @@
     </div>
 
     <div class="portal-tabs">
-      <div class="portal-tab active" id="tabBuy">Nunua Kifurushi</div>
+      <div class="portal-tab active" id="tabBuy">Lipia Wi-Fi</div>
       <div class="portal-tab" id="tabRedeem">Tumia Voucher</div>
     </div>
 
     <div id="buyPanel">
-      <h3 class="section-title" style="text-align:center;">Chagua Kifurushi</h3>
+      <div class="auto-pkg" id="autoPkg">
+        <div class="muted">Inapakia kifurushiâ€¦</div>
+      </div>
       <div class="field" style="margin-bottom:12px;">
         <label>Namba ya simu (malipo)</label>
         <input class="input" id="payPhone" type="tel" placeholder="07XXXXXXXX">
       </div>
-      <div class="pkg-grid" id="pkgGrid"><div class="muted" style="grid-column:1/-1;text-align:center;">Inapakia vifurushi…</div></div>
+      <button class="btn btn-primary btn-block" id="payBtn" type="button" disabled>
+        <i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia sasa
+      </button>
       <p id="portalFeedback"></p>
     </div>
 
@@ -81,7 +88,7 @@
       </div>
     </div>
 
-    <div class="footer-note">© 2026 INVITEES NETWORK</div>
+    <div class="footer-note">Â© 2026 INVITEES NETWORK</div>
   </div>
 </div>
 
@@ -95,7 +102,9 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const buyPanel = document.getElementById('buyPanel');
   const redeemPanel = document.getElementById('redeemPanel');
   const feedback = document.getElementById('portalFeedback');
+  const payBtn = document.getElementById('payBtn');
   const tenantId = Number(new URLSearchParams(location.search).get('tenant_id') || 1);
+  let selectedPkg = null;
 
   tabBuy.addEventListener('click', ()=>{
     tabBuy.classList.add('active'); tabRedeem.classList.remove('active');
@@ -109,26 +118,33 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const input = document.getElementById('voucherCodeInput');
   input.addEventListener('input', ()=>{ input.value = input.value.toUpperCase(); });
 
-  async function loadPackages(){
-    const grid = document.getElementById('pkgGrid');
+  function pickPackage(pkgs){
+    const featured = pkgs.find(p => Number(p.is_featured) === 1);
+    if(featured) return featured;
+    return [...pkgs].sort((a,b) => Number(a.price_tzs) - Number(b.price_tzs))[0] || null;
+  }
+
+  async function loadDefaultPackage(){
+    const box = document.getElementById('autoPkg');
     try{
       const res = await dimariaApi.get('/packages?tenant_id=' + tenantId);
       const pkgs = res.packages || [];
-      if(!pkgs.length){
-        grid.innerHTML = '<div class="muted" style="grid-column:1/-1;text-align:center;">Hakuna kifurushi kilichopatikana.</div>';
+      selectedPkg = pickPackage(pkgs);
+      if(!selectedPkg){
+        box.innerHTML = '<div class="muted">Hakuna kifurushi kilichopatikana.</div>';
+        payBtn.disabled = true;
         return;
       }
-      grid.innerHTML = pkgs.map((p, i) => `<div class="pkg-card" ${i===1?'':''}>
-        ${p.is_featured ? '<span class="badge-pop">MAARUFU</span>' : ''}
-        <div class="pname">${p.name}</div>
-        <div class="pprice">TZS ${Number(p.price_tzs).toLocaleString('en-US')}</div>
-        <div class="pmeta">${p.duration_minutes} dak</div>
-        <button class="btn btn-primary btn-block btn-sm" data-buy="${p.id}" data-amount="${p.price_tzs}">Nunua</button>
-      </div>`).join('');
+      box.innerHTML = `
+        <div class="pname">${selectedPkg.name}</div>
+        <div class="pprice">TZS ${Number(selectedPkg.price_tzs).toLocaleString('en-US')}</div>
+        <div class="pmeta">${selectedPkg.duration_minutes} dakika Â· Wi-Fi access</div>`;
+      payBtn.disabled = false;
+      payBtn.innerHTML = `<i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia TZS ${Number(selectedPkg.price_tzs).toLocaleString('en-US')}`;
       lucide.createIcons();
-      grid.querySelectorAll('[data-buy]').forEach(btn => btn.addEventListener('click', () => buyPackage(btn)));
     }catch(err){
-      grid.innerHTML = `<div style="grid-column:1/-1;color:var(--danger);text-align:center;">${err.message}</div>`;
+      box.innerHTML = `<div style="color:var(--danger);">${err.message}</div>`;
+      payBtn.disabled = true;
     }
   }
 
@@ -146,7 +162,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
           btn.disabled = false;
           feedback.style.color = 'var(--success)';
           feedback.textContent = code
-            ? ('Malipo yamethibitishwa. Voucher: ' + code + ' — tumia kwenye Redeem.')
+            ? ('Malipo yamethibitishwa. Voucher: ' + code + ' â€” tumia kwenye Redeem.')
             : 'Malipo yamethibitishwa.';
           if(code){
             document.getElementById('voucherCodeInput').value = code;
@@ -161,7 +177,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
           feedback.textContent = 'Malipo yameshindikana (' + status + '). Jaribu tena.';
           return;
         }
-        feedback.textContent = 'Inasubiri USSD… (' + tries + ') Ref: ' + reference;
+        feedback.textContent = 'Inasubiri USSDâ€¦ (' + tries + ') Ref: ' + reference;
         if(tries >= 40){
           clearInterval(timer);
           btn.disabled = false;
@@ -172,36 +188,39 @@ document.addEventListener('DOMContentLoaded', ()=>{
     }, 4000);
   }
 
-  async function buyPackage(btn){
+  async function buyPackage(){
+    if(!selectedPkg){ feedback.style.color='var(--danger)'; feedback.textContent='Kifurushi hakipatikani.'; return; }
     const phone = document.getElementById('payPhone').value.trim();
     if(!phone){ feedback.style.color='var(--danger)'; feedback.textContent='Weka namba ya simu kwa STK/USSD.'; return; }
-    btn.disabled = true; feedback.style.color='var(--text-dim)'; feedback.textContent='Inatuma ombi la malipo (Snippe)…';
+    payBtn.disabled = true; feedback.style.color='var(--text-dim)'; feedback.textContent='Inatuma ombi la malipo (Snippe)â€¦';
     try{
       const res = await dimariaApi.post('/payments/charge', {
         tenant_id: tenantId,
-        package_id: Number(btn.dataset.buy),
-        amount_tzs: Number(btn.dataset.amount),
+        package_id: Number(selectedPkg.id),
+        amount_tzs: Number(selectedPkg.price_tzs),
         phone,
         customer_name: 'WiFi Customer',
-        email: 'customer@inviteesnetwork.com',
+        email: 'customer@inviteescard.com',
       });
       const ref = res.data && res.data.reference;
       feedback.style.color='var(--success)';
-      feedback.textContent = `USSD imetumwa (${res.data.gateway}). Thibitisha malipo kwenye simu sasa. Ref: ${ref || '—'}`;
-      if(ref) pollPayment(ref, btn);
-      else btn.disabled = false;
+      feedback.textContent = `USSD imetumwa (${res.data.gateway}). Thibitisha malipo kwenye simu sasa. Ref: ${ref || 'â€”'}`;
+      if(ref) pollPayment(ref, payBtn);
+      else payBtn.disabled = false;
     }catch(err){
       feedback.style.color='var(--danger)';
       feedback.textContent = err.message || 'Malipo yameshindikana';
-      btn.disabled = false;
+      payBtn.disabled = false;
     }
   }
+
+  payBtn.addEventListener('click', buyPackage);
 
   document.getElementById('redeemBtn').addEventListener('click', async ()=>{
     const code = input.value.trim();
     const rf = document.getElementById('redeemFeedback');
     if(!code){ input.focus(); return; }
-    rf.style.color='var(--text-dim)'; rf.textContent='Inathibitisha…';
+    rf.style.color='var(--text-dim)'; rf.textContent='Inathibitishaâ€¦';
     try{
       const res = await dimariaApi.post('/vouchers/redeem', { code, device: navigator.userAgent.slice(0,80), tenant_id: tenantId });
       sessionStorage.setItem('dimaria_session_status', JSON.stringify(res.data));
@@ -212,7 +231,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     }
   });
 
-  loadPackages();
+  loadDefaultPackage();
 });
 </script>
 </body>

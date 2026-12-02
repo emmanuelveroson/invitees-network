@@ -21,13 +21,18 @@ final class Database
 
         try {
             if ($driver === 'sqlite') {
-                $path = (string) env('DB_DATABASE', 'storage/dimaria.sqlite');
-                if (!str_starts_with($path, '/') && !preg_match('/^[A-Za-z]:\\\\/', $path)) {
+                $path = (string) env('DB_DATABASE', 'storage/data/invitees.sqlite');
+                if (!str_starts_with($path, '/') && !preg_match('/^[A-Za-z]:[\\\\\/]/', $path)) {
                     $path = dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path);
                 }
                 $dir = dirname($path);
                 if (!is_dir($dir)) {
                     mkdir($dir, 0775, true);
+                }
+                // Ensure Apache/www-data can create/write the SQLite file
+                @chmod($dir, 0777);
+                if (is_file($path) && !is_writable($path)) {
+                    @chmod($path, 0666);
                 }
                 self::$pdo = new PDO('sqlite:' . $path, null, null, [
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

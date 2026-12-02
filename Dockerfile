@@ -12,9 +12,9 @@ RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-av
 WORKDIR /var/www/html
 COPY . /var/www/html
 
-RUN mkdir -p storage/logs storage/cache \
+RUN mkdir -p storage/logs storage/cache storage/data \
  && chown -R www-data:www-data /var/www/html/storage \
- && chmod -R 775 /var/www/html/storage
+ && chmod -R 777 /var/www/html/storage
 
 # Render injects PORT — map Apache to it at start
 COPY deploy/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
