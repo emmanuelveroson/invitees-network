@@ -15,9 +15,8 @@ chown -R www-data:www-data /var/www/html/storage
 chmod -R 777 /var/www/html/storage
 
 if [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
-  # Prefer custom domain when set
-  export APP_URL="${APP_URL:-https://www.inviteescard.com}"
-  if [ -z "${SNIPPE_WEBHOOK_URL:-}" ] || echo "${SNIPPE_WEBHOOK_URL}" | grep -Eqi 'localhost|127\.0\.0\.1|webhook\.site|onrender\.com'; then
+  export APP_URL="${APP_URL:-$RENDER_EXTERNAL_URL}"
+  if [ -z "${SNIPPE_WEBHOOK_URL:-}" ] || echo "${SNIPPE_WEBHOOK_URL}" | grep -Eqi 'localhost|127\.0\.0\.1|webhook\.site'; then
     export SNIPPE_WEBHOOK_URL="${APP_URL%/}/api/webhooks/snippe"
   fi
 fi
