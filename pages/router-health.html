@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Routers &amp; Health — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="wifi"></i></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Console</span></div>
+    </div>
+    <a class="nav-home-link" href="/">Home</a>
+    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item active" href="router-health.html"><i data-lucide="router"></i>Routers &amp; Health</a>
+    <a class="nav-item" href="customers.html"><i data-lucide="users"></i>Customers</a>
+    <a class="nav-item" href="portal.html"><i data-lucide="monitor-smartphone"></i>Portal</a>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Routers &amp; Health</h1><div class="sub">Live MikroTik API status · captive portal provision</div></div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost btn-sm" id="pollBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Poll now</button>
+        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">U</div><div><div class="who">User</div><div class="role">Role</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="grid g-2" style="align-items:start;margin-bottom:18px;">
+        <div class="card">
+          <div class="card-head"><h3>Add MikroTik</h3></div>
+          <div class="field"><label>Name</label><input class="input" id="rName" placeholder="Core-RB4011"></div>
+          <div class="field"><label>Host (IP or host:8728)</label><input class="input" id="rHost" placeholder="192.168.88.1"></div>
+          <div class="field-row">
+            <div class="field"><label>API user</label><input class="input" id="rUser" value="admin"></div>
+            <div class="field"><label>API password</label><input class="input" id="rPass" type="password"></div>
+          </div>
+          <button class="btn btn-primary" id="addBtn">Save &amp; probe</button>
+          <div class="hint" id="addMsg" style="margin-top:10px;"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Captive portal</h3></div>
+          <p class="hint">After adding a router, click <b>Provision</b> to allow your portal domain in Hotspot Walled Garden. Point Hotspot login to:</p>
+          <p class="mono" id="portalUrl" style="font-size:12px;word-break:break-all;"></p>
+        </div>
+      </div>
+      <div class="grid g-3" id="routerGrid"><div class="hint">Inapakia…</div></div>
+      <div class="footer-note">INVITEES NETWORK · Router Health</div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script>
+  const s = dimariaGuard();
+  if(s && s.role !== 'superadmin') document.getElementById('consoleLabel').textContent = 'Business Owner Console';
+  const tenantQs = (s && s.tenant_id) ? ('?tenant_id=' + s.tenant_id) : '?tenant_id=1';
+  document.getElementById('portalUrl').textContent = location.origin + '/pages/portal.html' + tenantQs;
+
+  async function loadRouters(){
+    const res = await dimariaApi.get('/routers');
+    const list = res.routers || [];
+    const grid = document.getElementById('routerGrid');
+    if(!list.length){
+      grid.innerHTML = '<div class="empty-state"><div class="eic"><i data-lucide="router"></i></div><h3>Hakuna router</h3><p>Ongeza MikroTik na API credentials hapo juu.</p></div>';
+      if(window.lucide) lucide.createIcons();
+      return;
+    }
+    grid.innerHTML = list.map(r=>{
+      const ok = r.status === 'online';
+      return `<div class="card hover-pop">
+        <div class="card-head"><h3>${r.name}</h3><span class="badge ${ok?'ok':'bad'}">${r.status||'unknown'}</span></div>
+        <div class="muted" style="font-size:12px;margin-bottom:10px;">${r.host||'no host'} · ${r.vendor}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;font-weight:700;margin-bottom:12px;">
+          <div><span class="muted" style="font-weight:600">Sessions</span><br>${r.live_sessions||0}</div>
+          <div><span class="muted" style="font-weight:600">Bandwidth</span><br>${r.bandwidth_mbps||0}</div>
+        </div>
+        <div class="muted" style="font-size:11px;margin-bottom:10px;">Last seen: ${r.last_seen_at||'—'}</div>
+        <button class="btn btn-ghost btn-sm" data-prov="${r.id}"><i data-lucide="shield" style="width:13px;height:13px"></i> Provision portal</button>
+      </div>`;
+    }).join('');
+    if(window.lucide) lucide.createIcons();
+    grid.querySelectorAll('[data-prov]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        btn.disabled = true;
+        try{
+          const r = await dimariaApi.post('/routers/provision', { router_id: Number(btn.dataset.prov) });
+          alert((r.data && r.data.message) || r.message || 'Done');
+        }catch(e){ alert(e.message||'Failed'); }
+        btn.disabled = false;
+      });
+    });
+  }
+
+  document.getElementById('pollBtn').addEventListener('click', async ()=>{
+    const btn = document.getElementById('pollBtn');
+    btn.disabled = true;
+    try{ await dimariaApi.post('/routers/poll', {}); await loadRouters(); }
+    catch(e){ alert(e.message||'Poll failed'); }
+    btn.disabled = false;
+  });
+
+  document.getElementById('addBtn').addEventListener('click', async ()=>{
+    const msg = document.getElementById('addMsg');
+    msg.textContent = 'Saving…';
+    try{
+      const res = await dimariaApi.post('/routers', {
+        name: document.getElementById('rName').value.trim(),
+        host: document.getElementById('rHost').value.trim(),
+        api_user: document.getElementById('rUser').value.trim(),
+        api_pass: document.getElementById('rPass').value,
+      });
+      msg.style.color = 'var(--success)';
+      msg.textContent = 'Saved. ' + ((res.health && res.health.message) || '');
+      document.getElementById('rPass').value = '';
+      await loadRouters();
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Failed';
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', ()=>{
+    inviteesFillProfile(s);
+    loadRouters().catch(e=>{
+      document.getElementById('routerGrid').innerHTML = '<div class="hint" style="color:var(--danger)">'+(e.message||'Error')+'</div>';
+    });
+  });
+</script>
+</body>
+</html>

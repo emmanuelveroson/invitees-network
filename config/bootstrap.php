@@ -1,0 +1,50 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/env.php';
+dimaria_load_env();
+
+// Production hosts (Render / reverse proxies): prefer platform public HTTPS URL
+$renderUrl = getenv('RENDER_EXTERNAL_URL') ?: ($_ENV['RENDER_EXTERNAL_URL'] ?? '');
+if (is_string($renderUrl) && $renderUrl !== '') {
+    $public = rtrim($renderUrl, '/');
+    if (!getenv('APP_URL') && empty($_ENV['APP_URL'])) {
+        $_ENV['APP_URL'] = $public;
+        putenv('APP_URL=' . $public);
+    }
+    $existingWebhook = getenv('SNIPPE_WEBHOOK_URL') ?: ($_ENV['SNIPPE_WEBHOOK_URL'] ?? '');
+    if ($existingWebhook === '' || preg_match('#^https?://(localhost|127\.0\.0\.1|webhook\.site)#i', (string) $existingWebhook)) {
+        $_ENV['SNIPPE_WEBHOOK_URL'] = $public . '/api/webhooks/snippe';
+        putenv('SNIPPE_WEBHOOK_URL=' . $public . '/api/webhooks/snippe');
+    }
+}
+
+date_default_timezone_set('Africa/Dar_es_Salaam');
+
+$storage = dirname(__DIR__) . '/storage';
+foreach ([$storage, $storage . '/logs', $storage . '/cache'] as $dir) {
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+}
+
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'DiMaria\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+    $relative = str_replace('\\', DIRECTORY_SEPARATOR, substr($class, strlen($prefix)));
+    $file = dirname(__DIR__) . '/app/' . $relative . '.php';
+    if (is_file($file)) {
+        require_once $file;
+    }
+});
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_name((string) env('SESSION_NAME', 'dimaria_sess'));
+    session_start([
+        'cookie_httponly' => true,
+        'cookie_samesite' => 'Lax',
+        'use_strict_mode' => true,
+    ]);
+}

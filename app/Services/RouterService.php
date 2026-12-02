@@ -1,0 +1,161 @@
+<?php
+declare(strict_types=1);
+
+namespace DiMaria\Services;
+
+use DiMaria\Database;
+use DiMaria\Router\MikroTikClient;
+use PDO;
+
+final class RouterService
+{
+    private PDO $db;
+
+    public function __construct(?PDO $db = null)
+    {
+        $this->db = $db ?: Database::pdo();
+    }
+
+    public function listForTenant(?int $tenantId, bool $super = false): array
+    {
+        if ($super || $tenantId === null) {
+            return $this->db->query('SELECT * FROM routers ORDER BY id DESC')->fetchAll();
+        }
+        $stmt = $this->db->prepare('SELECT * FROM routers WHERE tenant_id = ? ORDER BY id DESC');
+        $stmt->execute([$tenantId]);
+        return $stmt->fetchAll();
+    }
+
+    public function create(int $tenantId, array $data): array
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO routers (tenant_id, site_id, name, vendor, host, api_user, api_pass_enc, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $tenantId,
+            $data['site_id'] ?? null,
+            trim((string) ($data['name'] ?? 'Router')),
+            (string) ($data['vendor'] ?? 'mikrotik'),
+            trim((string) ($data['host'] ?? '')),
+            trim((string) ($data['api_user'] ?? 'admin')),
+            (string) ($data['api_pass'] ?? $data['api_pass_enc'] ?? ''),
+            'unknown',
+        ]);
+        $id = (int) $this->db->lastInsertId();
+        return $this->get($id);
+    }
+
+    public function get(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM routers WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    public function clientFor(array $router): MikroTikClient
+    {
+        $host = (string) ($router['host'] ?? '');
+        $port = 8728;
+        if (str_contains($host, ':')) {
+            [$host, $p] = explode(':', $host, 2);
+            $port = (int) $p ?: 8728;
+        }
+        return new MikroTikClient(
+            $host,
+            (string) ($router['api_user'] ?: 'admin'),
+            (string) ($router['api_pass_enc'] ?? ''),
+            $port
+        );
+    }
+
+    public function pollOne(array $router): array
+    {
+        $client = $this->clientFor($router);
+        $health = $client->health();
+        $status = $health['ok'] ? 'online' : 'offline';
+        $this->db->prepare(
+            'UPDATE routers SET status = ?, live_sessions = ?, bandwidth_mbps = ?, last_seen_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+        )->execute([
+            $status,
+            (int) $health['sessions'],
+            (float) $health['bandwidth_mbps'],
+            (int) $router['id'],
+        ]);
+        return $health + ['status' => $status, 'router_id' => (int) $router['id']];
+    }
+
+    public function pollTenant(int $tenantId): array
+    {
+        $rows = $this->listForTenant($tenantId);
+        $out = [];
+        foreach ($rows as $r) {
+            $out[] = $this->pollOne($r);
+        }
+        return $out;
+    }
+
+    /**
+     * Grant access on the first online (or first) MikroTik for the tenant.
+     * @return array{ok:bool,message:string,router_id?:int,username?:string}
+     */
+    public function grantSession(
+        int $tenantId,
+        string $username,
+        string $password,
+        int $durationMinutes,
+        ?string $mac = null,
+        ?string $comment = null
+    ): array {
+        $routers = $this->listForTenant($tenantId);
+        if (!$routers) {
+            return ['ok' => false, 'message' => 'No routers configured for this tenant'];
+        }
+
+        // Prefer online routers with credentials
+        usort($routers, static function ($a, $b) {
+            $ao = ($a['status'] ?? '') === 'online' ? 0 : 1;
+            $bo = ($b['status'] ?? '') === 'online' ? 0 : 1;
+            return $ao <=> $bo;
+        });
+
+        $limit = $this->formatUptime($durationMinutes);
+        $errors = [];
+        foreach ($routers as $router) {
+            if (trim((string) ($router['host'] ?? '')) === '') {
+                continue;
+            }
+            $client = $this->clientFor($router);
+            $portal = rtrim((string) env('APP_URL', ''), '/') . '/pages/portal.html?tenant_id=' . $tenantId;
+            // Best-effort walled garden
+            $client->pushHotspotDefaults($portal);
+            $res = $client->grantHotspotUser($username, $password, $limit, $mac, 'default', $comment);
+            if (!empty($res['ok'])) {
+                return $res + ['router_id' => (int) $router['id']];
+            }
+            $errors[] = ($router['name'] ?? 'router') . ': ' . ($res['message'] ?? 'failed');
+        }
+
+        return [
+            'ok' => false,
+            'message' => $errors
+                ? ('MikroTik grant failed: ' . implode('; ', $errors))
+                : 'No reachable MikroTik with host/credentials',
+        ];
+    }
+
+    private function formatUptime(int $minutes): string
+    {
+        $minutes = max(1, $minutes);
+        $h = intdiv($minutes, 60);
+        $m = $minutes % 60;
+        if ($h > 0 && $m > 0) {
+            return "{$h}h{$m}m";
+        }
+        if ($h > 0) {
+            return "{$h}h";
+        }
+        return "{$m}m";
+    }
+}

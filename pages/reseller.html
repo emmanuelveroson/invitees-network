@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reseller — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><i data-lucide="wifi"></i></div><div class="brand-name">INVITEES<span>Reseller</span></div></div>
+    <a class="nav-home-link" href="/">Home</a>
+    <a class="nav-item active" href="reseller.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="portal.html"><i data-lucide="monitor-smartphone"></i>Sell Portal</a>
+    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support</a>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1 data-greet>Reseller</h1><div class="sub">Sell packages & vouchers for your hotspot partner</div></div>
+      <div class="topbar-right">
+        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">R</div><div><div class="who">Reseller</div><div class="role">Reseller</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="empty-state" data-empty-state style="display:none;">
+        <div class="eic"><i data-lucide="handshake"></i></div>
+        <h3>Partner account ready</h3>
+        <p>Once linked to a tenant, sales and commissions will show here. Use the captive portal to sell packages now.</p>
+        <a class="btn btn-primary btn-sm" href="portal.html">Open portal</a>
+      </div>
+      <div data-live-panel>
+        <div class="grid g-3" style="margin-bottom:18px;">
+          <div class="card stat-card"><div class="stat-value" data-stat="vouchers">—</div><div class="stat-label">Vouchers</div></div>
+          <div class="card stat-card"><div class="stat-value" data-stat="customers">—</div><div class="stat-label">Customers</div></div>
+          <div class="card stat-card"><div class="stat-value" data-stat="revenue">—</div><div class="stat-label">Revenue (month)</div></div>
+        </div>
+        <div class="card"><div class="card-head"><h3>Packages</h3></div><div data-packages>…</div></div>
+      </div>
+      <div class="footer-note">INVITEES NETWORK · Reseller</div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script>
+  dimariaGuard('reseller');
+  document.addEventListener('DOMContentLoaded', ()=>{
+    inviteesLoadDashboard().catch(err=>{
+      document.querySelector('[data-empty-state]').style.display = '';
+      document.querySelector('[data-live-panel]').style.display = 'none';
+      console.warn(err);
+    });
+  });
+</script>
+</body>
+</html>

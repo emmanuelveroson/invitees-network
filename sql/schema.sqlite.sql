@@ -1,0 +1,220 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS tenants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  plan_code TEXT NOT NULL DEFAULT 'starter',
+  status TEXT NOT NULL DEFAULT 'trial',
+  trial_ends_at TEXT NULL,
+  customer_limit INTEGER NOT NULL DEFAULT 200,
+  router_limit INTEGER NOT NULL DEFAULT 1,
+  site_limit INTEGER NOT NULL DEFAULT 1,
+  staff_limit INTEGER NOT NULL DEFAULT 2,
+  wallet_balance REAL NOT NULL DEFAULT 0,
+  agent_id INTEGER NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NULL,
+  role TEXT NOT NULL,
+  full_name TEXT NOT NULL,
+  email TEXT UNIQUE,
+  phone TEXT UNIQUE,
+  password_hash TEXT NOT NULL,
+  reference_number TEXT UNIQUE,
+  commission_percent REAL NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  email_verified_at TEXT NULL,
+  phone_verified_at TEXT NULL,
+  last_login_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NULL,
+  phone TEXT NOT NULL,
+  purpose TEXT NOT NULL,
+  code_hash TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  price_monthly INTEGER NOT NULL,
+  price_annual INTEGER NOT NULL,
+  customer_limit INTEGER NOT NULL,
+  router_limit INTEGER NOT NULL,
+  site_limit INTEGER NOT NULL,
+  staff_limit INTEGER NOT NULL,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  location TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS routers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  site_id INTEGER NULL,
+  name TEXT NOT NULL,
+  vendor TEXT NOT NULL DEFAULT 'mikrotik',
+  host TEXT NULL,
+  api_user TEXT NULL,
+  api_pass_enc TEXT NULL,
+  wireguard_peer TEXT NULL,
+  status TEXT NOT NULL DEFAULT 'unknown',
+  tunnel_status TEXT NOT NULL DEFAULT 'unknown',
+  radius_status TEXT NOT NULL DEFAULT 'unknown',
+  pppoe_count INTEGER NOT NULL DEFAULT 0,
+  live_sessions INTEGER NOT NULL DEFAULT 0,
+  bandwidth_mbps REAL NOT NULL DEFAULT 0,
+  bandwidth_cap_mbps REAL NULL,
+  last_seen_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+  FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS packages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  price_tzs INTEGER NOT NULL,
+  duration_minutes INTEGER NOT NULL,
+  data_mb INTEGER NULL,
+  speed_kbps INTEGER NULL,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  is_featured INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS vouchers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  package_id INTEGER NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'available',
+  sold_by INTEGER NULL,
+  redeemed_by_device TEXT NULL,
+  redeemed_at TEXT NULL,
+  expires_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+  FOREIGN KEY (package_id) REFERENCES packages(id)
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  phone TEXT NULL,
+  device_mac TEXT NULL,
+  package_id INTEGER NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  session_started_at TEXT NULL,
+  session_ends_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS payment_gateways (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NULL,
+  code TEXT NOT NULL,
+  is_enabled INTEGER NOT NULL DEFAULT 0,
+  is_primary INTEGER NOT NULL DEFAULT 0,
+  fallback_order INTEGER NOT NULL DEFAULT 99,
+  config_json TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (tenant_id, code),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS payments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  customer_id INTEGER NULL,
+  package_id INTEGER NULL,
+  gateway TEXT NOT NULL,
+  amount_tzs INTEGER NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'TZS',
+  status TEXT NOT NULL DEFAULT 'pending',
+  external_ref TEXT NULL,
+  phone TEXT NULL,
+  meta_json TEXT NULL,
+  paid_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  amount REAL NOT NULL,
+  fee REAL NOT NULL DEFAULT 0,
+  net_amount REAL NOT NULL DEFAULT 0,
+  balance_after REAL NOT NULL DEFAULT 0,
+  reference TEXT NULL,
+  note TEXT NULL,
+  status TEXT NOT NULL DEFAULT 'completed',
+  created_by INTEGER NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  opened_by INTEGER NULL,
+  subject TEXT NOT NULL,
+  channel TEXT NOT NULL DEFAULT 'portal',
+  priority TEXT NOT NULL DEFAULT 'normal',
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id INTEGER NOT NULL,
+  user_id INTEGER NULL,
+  body TEXT NOT NULL,
+  is_staff INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS agent_installs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  agent_id INTEGER NOT NULL,
+  tenant_id INTEGER NOT NULL,
+  reference_number TEXT NOT NULL,
+  commission_percent REAL NOT NULL DEFAULT 1.00,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (agent_id, tenant_id),
+  FOREIGN KEY (agent_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);

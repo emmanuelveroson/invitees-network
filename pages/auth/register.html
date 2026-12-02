@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="sw" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jisajili — INVITEES Wi-Fi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/app.css">
+<link rel="stylesheet" href="../../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+<div class="auth-wrap">
+
+  <aside class="auth-side">
+    <div class="auth-blob floaty" style="width:340px;height:340px; background:var(--accent-2); top:-110px; right:-90px;"></div>
+    <div class="auth-blob floaty" style="width:300px;height:300px; background:var(--accent); bottom:-120px; left:-90px; animation-delay:1.2s;"></div>
+
+    <div class="abrand">
+      <div class="brand-mark"><i data-lucide="wifi"></i></div>
+      <div><b>INVITEES Wi-Fi</b><span>Multi-Tenant Platform</span></div>
+    </div>
+
+    <div>
+      <h2>Anzisha biashara yako ya Wi-Fi ndani ya dakika chache.</h2>
+      <div class="auth-features">
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="rocket"></i></div>
+          <div><b>Anza bure</b><span>Sajili, thibitisha namba yako, na uanze kuongeza router yako ya kwanza.</span></div>
+        </div>
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="ticket"></i></div>
+          <div><b>Vocha na Ujumbe wa SMS</b><span>Tengeneza vocha na tuma kwa BEEM SMS moja kwa moja kwa wateja wako.</span></div>
+        </div>
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="handshake"></i></div>
+          <div><b>Mfumo wa Reseller</b><span>Ongeza mawakala wanaouza vocha na ufuatilie kamisheni yao.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-side-foot"><i data-lucide="lock" style="width:13px;height:13px"></i> Muunganisho umesimbwa (encrypted) · © 2026 INVITEES Wi-Fi</div>
+  </aside>
+
+  <section class="auth-form-col">
+    <a class="auth-top-link" href="/"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Rudi mwanzo</a>
+    <div class="theme-switch" style="position:absolute; top:24px; left:28px; z-index:2;">
+      <div class="theme-dot" data-t="serengeti"></div><div class="theme-dot" data-t="usiku"></div><div class="theme-dot" data-t="anga"></div><div class="theme-dot" data-t="zanzibar"></div>
+    </div>
+
+    <div class="auth-card">
+      <div class="mobile-brand"><div class="brand-mark" style="width:34px;height:34px;"><i data-lucide="wifi" style="width:17px;height:17px"></i></div><b>INVITEES Wi-Fi</b></div>
+
+      <h1>Fungua akaunti mpya</h1>
+      <p class="lede">Anza na <b style="color:var(--text)">siku 7 za majaribio bure</b> — hakuna malipo wala kuchagua mpango unaohitajika leo.</p>
+
+      <div class="role-tabs">
+        <div class="role-tab active" data-role="bizowner">Business Owner</div>
+        <div class="role-tab" data-role="reseller">Reseller / Muuza Vocha</div>
+      </div>
+
+      <form id="registerForm" novalidate>
+        <div class="field">
+          <label>Jina Kamili</label>
+          <div class="input-wrap">
+            <i data-lucide="user" class="lead-ic"></i>
+            <input class="input" type="text" name="full_name" placeholder="Jina lako kamili" autocomplete="name" required>
+          </div>
+          <div class="field-error">Tafadhali jaza jina lako.</div>
+        </div>
+
+        <div class="field" data-field="business">
+          <label>Jina la Biashara / Hotspot</label>
+          <div class="input-wrap">
+            <i data-lucide="building-2" class="lead-ic"></i>
+            <input class="input" type="text" name="business_name" placeholder="mfano: INVITEES">
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Namba ya Simu</label>
+            <div class="input-wrap">
+              <i data-lucide="phone" class="lead-ic"></i>
+              <input class="input" type="tel" name="phone" placeholder="07XXXXXXXX" autocomplete="tel" required>
+            </div>
+            <div class="field-error">Jaza namba sahihi.</div>
+          </div>
+          <div class="field">
+            <label>Email (si lazima)</label>
+            <div class="input-wrap">
+              <i data-lucide="mail" class="lead-ic"></i>
+              <input class="input" type="email" name="email" placeholder="you@example.com" autocomplete="email">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap has-trail">
+            <i data-lucide="lock" class="lead-ic"></i>
+            <input class="input" type="password" name="password" placeholder="Angalau herufi 6" autocomplete="new-password" data-strength-input required>
+            <button type="button" class="trail-btn" data-toggle-pass><i data-lucide="eye"></i></button>
+          </div>
+          <div class="field-error">Password lazima iwe angalau herufi 6.</div>
+          <div class="strength-meter"><i></i><i></i><i></i><i></i></div>
+          <div class="strength-label"></div>
+        </div>
+
+        <div class="field">
+          <label>Rudia Password</label>
+          <div class="input-wrap has-trail">
+            <i data-lucide="lock" class="lead-ic"></i>
+            <input class="input" type="password" name="password_confirm" placeholder="••••••••" autocomplete="new-password" required>
+            <button type="button" class="trail-btn" data-toggle-pass><i data-lucide="eye"></i></button>
+          </div>
+          <div class="field-error">Password hazifanani.</div>
+        </div>
+
+        <label class="check-row" style="margin-bottom:22px;">
+          <span class="checkbox" id="agreeTerms"><i data-lucide="check"></i></span>
+          <span>Nakubali <span class="link-accent">Vigezo na Masharti</span> pamoja na <span class="link-accent">Sera ya Faragha</span> ya INVITEES Wi-Fi.</span>
+        </label>
+
+        <button type="submit" class="btn btn-primary btn-block"><i data-lucide="user-plus" style="width:15px;height:15px"></i> Fungua Akaunti</button>
+      </form>
+
+      <div class="foot-switch">Tayari una akaunti? <span class="link-accent" onclick="location.href='login.html'">Ingia</span></div>
+      <div class="foot-switch" style="margin-top:8px; font-size:11.5px;">Wewe ni Agent (mfundi wa usakinishaji)? Akaunti za Agent zinaundwa na Super Admin — <span class="link-accent" onclick="location.href='login.html?role=installer'">ingia hapa</span> kwa Namba yako ya Rejea.</div>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/js/theme.js"></script>
+<script src="../../assets/js/api.js"></script>
+<script src="../../assets/js/auth.js"></script>
+</body>
+</html>

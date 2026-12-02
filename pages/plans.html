@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Subscription Plans — INVITEES NETWORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="wifi"></i></div>
+      <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
+    </div>
+    <a class="nav-home-link" href="/"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <a class="nav-item" href="super-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="tenants.html"><i data-lucide="building-2"></i>Tenants</a>
+    <a class="nav-item active" href="plans.html"><i data-lucide="layers"></i>Subscription Plans</a>
+    <a class="nav-item" href="wallet.html"><i data-lucide="wallet"></i>Wallet</a>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Subscription Plans</h1><div class="sub">SaaS plans for hotspot operators</div></div>
+      <div class="topbar-right">
+        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="grid g-3" id="planGrid"><div class="hint">Inapakia…</div></div>
+      <div class="footer-note">INVITEES NETWORK · Plans</div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+  dimariaGuard('superadmin');
+  document.addEventListener('DOMContentLoaded', async ()=>{
+    try{
+      const res = await dimariaApi.get('/plans');
+      const plans = res.plans || [];
+      const grid = document.getElementById('planGrid');
+      if(!plans.length){ grid.innerHTML = '<div class="hint">Hakuna plans. Run seed.</div>'; return; }
+      grid.innerHTML = plans.map(p=>`
+        <div class="card">
+          <div class="card-head"><h3>${p.name}</h3><span class="badge info">${p.code}</span></div>
+          <div class="stat-value" style="font-size:22px;margin:8px 0;">TZS ${Number(p.price_monthly).toLocaleString()}<span style="font-size:12px;color:var(--text-dim);font-weight:600"> /mo</span></div>
+          <ul style="list-style:none;padding:0;margin:0;font-size:13px;color:var(--text-dim);display:grid;gap:6px;">
+            <li>Customers: ${p.customer_limit}</li>
+            <li>Routers: ${p.router_limit}</li>
+            <li>Sites: ${p.site_limit}</li>
+            <li>Staff: ${p.staff_limit}</li>
+            <li>Annual: TZS ${Number(p.price_annual).toLocaleString()}</li>
+          </ul>
+        </div>`).join('');
+    }catch(e){
+      document.getElementById('planGrid').innerHTML = '<div class="hint" style="color:var(--danger)">'+(e.message||'Error')+'</div>';
+    }
+  });
+</script>
+</body>
+</html>

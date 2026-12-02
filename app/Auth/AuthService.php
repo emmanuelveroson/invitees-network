@@ -1,0 +1,346 @@
+<?php
+declare(strict_types=1);
+
+namespace DiMaria\Auth;
+
+use DiMaria\Database;
+use DiMaria\Services\OtpService;
+use DiMaria\Services\SmsService;
+use PDO;
+use RuntimeException;
+
+final class AuthService
+{
+    public const ROLES = ['superadmin', 'bizowner', 'installer', 'reseller', 'manager'];
+
+    private PDO $db;
+    private OtpService $otp;
+    private SmsService $sms;
+
+    public function __construct(?PDO $db = null)
+    {
+        $this->db = $db ?: Database::pdo();
+        $this->otp = new OtpService($this->db);
+        $this->sms = new SmsService();
+    }
+
+    public function currentUser(): ?array
+    {
+        $id = $_SESSION['user_id'] ?? null;
+        if (!$id) {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([(int) $id]);
+        $user = $stmt->fetch();
+        if (!$user || !(int) $user['is_active']) {
+            $this->logout();
+            return null;
+        }
+        return $user;
+    }
+
+    public function login(string $identifier, string $password, ?string $role = null, ?string $referenceNumber = null): array
+    {
+        $identifier = trim($identifier);
+        if ($role !== null && $role !== '' && !in_array($role, self::ROLES, true)) {
+            throw new RuntimeException('Invalid role.');
+        }
+
+        if ($role) {
+            $stmt = $this->db->prepare(
+                'SELECT * FROM users WHERE role = ? AND (email = ? OR phone = ?) LIMIT 1'
+            );
+            $stmt->execute([$role, $identifier, $identifier]);
+        } else {
+            $stmt = $this->db->prepare(
+                'SELECT * FROM users WHERE email = ? OR phone = ? ORDER BY id ASC LIMIT 1'
+            );
+            $stmt->execute([$identifier, $identifier]);
+        }
+        $user = $stmt->fetch();
+        if (!$user || !password_verify($password, $user['password_hash'])) {
+            throw new RuntimeException('Invalid credentials.');
+        }
+        if (!(int) $user['is_active']) {
+            throw new RuntimeException('Account is inactive.');
+        }
+
+        $role = (string) $user['role'];
+        if ($role === 'installer') {
+            $ref = strtoupper(trim((string) $referenceNumber));
+            // Marketing login can omit ref when the account already has one on file
+            if ($ref !== '' && strtoupper((string) $user['reference_number']) !== $ref) {
+                throw new RuntimeException('Reference number is invalid.');
+            }
+            if ($ref === '' && empty($user['reference_number'])) {
+                throw new RuntimeException('Reference number is required for Agent login.');
+            }
+        }
+
+        $this->db->prepare('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([(int) $user['id']]);
+        $this->establishSession($user);
+        return $this->publicUser($user);
+    }
+
+    public function register(array $data): array
+    {
+        $role = $data['role'] ?? 'bizowner';
+        if (!in_array($role, ['bizowner', 'reseller'], true)) {
+            throw new RuntimeException('Self-registration is only for Business Owner or Reseller.');
+        }
+
+        $fullName = trim((string) ($data['full_name'] ?? ''));
+        $phone = $this->normalizePhone((string) ($data['phone'] ?? ''));
+        $email = trim((string) ($data['email'] ?? '')) ?: null;
+        $password = (string) ($data['password'] ?? '');
+        $businessName = trim((string) ($data['business_name'] ?? ''));
+
+        if ($fullName === '' || $phone === '' || strlen($password) < 6) {
+            throw new RuntimeException('Full name, phone and password (min 6) are required.');
+        }
+
+        $exists = $this->db->prepare('SELECT id FROM users WHERE phone = ? OR (email IS NOT NULL AND email = ?) LIMIT 1');
+        $exists->execute([$phone, $email]);
+        if ($exists->fetch()) {
+            throw new RuntimeException('Phone or email already registered.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $tenantId = null;
+            if ($role === 'bizowner') {
+                $name = $businessName !== '' ? $businessName : ($fullName . ' Hotspot');
+                $slug = $this->uniqueSlug($name);
+                $trialDays = (int) env('TRIAL_DAYS', 7);
+                $stmt = $this->db->prepare(
+                    'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                );
+                $trialEnds = date('Y-m-d H:i:s', time() + ($trialDays * 86400));
+                $stmt->execute([$name, $slug, 'starter', 'trial', $trialEnds, 200, 1, 1, 2]);
+                $tenantId = (int) $this->db->lastInsertId();
+            }
+
+            $ins = $this->db->prepare(
+                'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $ins->execute([
+                $tenantId,
+                $role,
+                $fullName,
+                $email,
+                $phone,
+                password_hash($password, PASSWORD_DEFAULT),
+            ]);
+            $userId = (int) $this->db->lastInsertId();
+
+            if ($role === 'bizowner' && $tenantId) {
+                $this->seedDefaultPackages($tenantId);
+                $this->seedDefaultGateways($tenantId);
+            }
+
+            $code = $this->otp->issue($phone, 'signup', $userId);
+            $sms = $this->sms->sendOtp($phone, $code, 'signup');
+
+            $this->db->commit();
+            return [
+                'user_id' => $userId,
+                'phone' => $phone,
+                'role' => $role,
+                'sms_provider' => $sms['provider'] ?? null,
+                'sms_ok' => (bool) ($sms['ok'] ?? false),
+                // Only expose OTP in local debug when SMS is dry-run / failed
+                'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
+                    ? $code
+                    : null,
+            ];
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    public function verifyOtp(string $phone, string $code, string $purpose): array
+    {
+        $phone = $this->normalizePhone($phone);
+        $ok = $this->otp->verify($phone, $code, $purpose);
+        if (!$ok) {
+            throw new RuntimeException('Invalid or expired OTP.');
+        }
+
+        if ($purpose === 'signup') {
+            $stmt = $this->db->prepare('SELECT * FROM users WHERE phone = ? LIMIT 1');
+            $stmt->execute([$phone]);
+            $user = $stmt->fetch();
+            if ($user) {
+                $this->db->prepare('UPDATE users SET phone_verified_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([(int) $user['id']]);
+            }
+            return ['next' => 'login', 'phone' => $phone];
+        }
+
+        $_SESSION['reset_phone'] = $phone;
+        $_SESSION['reset_ok'] = true;
+        return ['next' => 'reset', 'phone' => $phone];
+    }
+
+    public function requestPasswordReset(string $identifier): array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE email = ? OR phone = ? LIMIT 1');
+        $stmt->execute([$identifier, $this->normalizePhone($identifier)]);
+        $user = $stmt->fetch();
+        if (!$user) {
+            // Do not leak existence
+            return ['phone' => $identifier];
+        }
+        $phone = (string) $user['phone'];
+        $code = $this->otp->issue($phone, 'reset', (int) $user['id']);
+        $sms = $this->sms->sendOtp($phone, $code, 'reset');
+        return [
+            'phone' => $phone,
+            'sms_provider' => $sms['provider'] ?? null,
+            'sms_ok' => (bool) ($sms['ok'] ?? false),
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
+                ? $code
+                : null,
+        ];
+    }
+
+    public function resetPassword(string $password): void
+    {
+        if (empty($_SESSION['reset_ok']) || empty($_SESSION['reset_phone'])) {
+            throw new RuntimeException('Password reset not authorized. Verify OTP first.');
+        }
+        if (strlen($password) < 6) {
+            throw new RuntimeException('Password must be at least 6 characters.');
+        }
+        $phone = (string) $_SESSION['reset_phone'];
+        $this->db->prepare('UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE phone = ?')
+            ->execute([password_hash($password, PASSWORD_DEFAULT), $phone]);
+        unset($_SESSION['reset_ok'], $_SESSION['reset_phone']);
+    }
+
+    public function logout(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], (bool) $p['secure'], (bool) $p['httponly']);
+        }
+        session_destroy();
+    }
+
+    public function requireLogin(?string $role = null): array
+    {
+        $user = $this->currentUser();
+        if (!$user) {
+            throw new RuntimeException('Unauthenticated.');
+        }
+        if ($role && $user['role'] !== $role) {
+            throw new RuntimeException('Forbidden for this role.');
+        }
+        return $user;
+    }
+
+    public function publicUser(array $user): array
+    {
+        $initials = '';
+        foreach (preg_split('/\s+/', trim((string) $user['full_name'])) as $part) {
+            if ($part !== '') {
+                $initials .= mb_strtoupper(mb_substr($part, 0, 1));
+            }
+            if (strlen($initials) >= 2) {
+                break;
+            }
+        }
+        return [
+            'id' => (int) $user['id'],
+            'tenant_id' => $user['tenant_id'] !== null ? (int) $user['tenant_id'] : null,
+            'role' => $user['role'],
+            'name' => $user['full_name'],
+            'email' => $user['email'],
+            'phone' => $user['phone'],
+            'reference_number' => $user['reference_number'] ?? null,
+            'initials' => $initials ?: 'IN',
+            'who' => match ($user['role']) {
+                'superadmin' => 'Super Admin',
+                'bizowner' => 'Owner',
+                'installer' => 'Agent',
+                'reseller' => 'Reseller',
+                'manager' => 'Manager',
+                default => 'User',
+            },
+        ];
+    }
+
+    private function establishSession(array $user): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int) $user['id'];
+        $_SESSION['role'] = $user['role'];
+        $_SESSION['tenant_id'] = $user['tenant_id'] !== null ? (int) $user['tenant_id'] : null;
+        $_SESSION['name'] = $user['full_name'];
+    }
+
+    private function normalizePhone(string $phone): string
+    {
+        $phone = preg_replace('/\s+/', '', $phone) ?? '';
+        if (str_starts_with($phone, '0') && strlen($phone) === 10) {
+            return '255' . substr($phone, 1);
+        }
+        if (str_starts_with($phone, '+')) {
+            return ltrim($phone, '+');
+        }
+        return $phone;
+    }
+
+    private function uniqueSlug(string $name): string
+    {
+        $base = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $name) ?? 'tenant');
+        $base = trim($base, '-') ?: 'tenant';
+        $slug = $base;
+        $i = 1;
+        $stmt = $this->db->prepare('SELECT id FROM tenants WHERE slug = ? LIMIT 1');
+        while (true) {
+            $stmt->execute([$slug]);
+            if (!$stmt->fetch()) {
+                return $slug;
+            }
+            $slug = $base . '-' . $i++;
+        }
+    }
+
+    private function seedDefaultPackages(int $tenantId): void
+    {
+        $pkgs = [
+            ['Saa 1', 1000, 60, 0],
+            ['Saa 3', 2000, 180, 1],
+            ['Siku 1', 3000, 1440, 0],
+            ['Siku 7', 10000, 10080, 0],
+            ['Siku 30', 30000, 43200, 0],
+        ];
+        $stmt = $this->db->prepare(
+            'INSERT INTO packages (tenant_id, name, price_tzs, duration_minutes, is_featured) VALUES (?, ?, ?, ?, ?)'
+        );
+        foreach ($pkgs as $p) {
+            $stmt->execute([$tenantId, $p[0], $p[1], $p[2], $p[3]]);
+        }
+    }
+
+    private function seedDefaultGateways(int $tenantId): void
+    {
+        $gateways = [
+            ['selcom', 1, 1, 1],
+            ['clickpesa', 0, 0, 2],
+            ['azampay', 0, 0, 3],
+            ['pesapal', 0, 0, 4],
+        ];
+        $stmt = $this->db->prepare(
+            'INSERT INTO payment_gateways (tenant_id, code, is_enabled, is_primary, fallback_order) VALUES (?, ?, ?, ?, ?)'
+        );
+        foreach ($gateways as $g) {
+            $stmt->execute([$tenantId, $g[0], $g[1], $g[2], $g[3]]);
+        }
+    }
+}

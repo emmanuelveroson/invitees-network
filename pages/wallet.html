@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wallet &amp; Payouts — INVITEES NETWORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i data-lucide="wifi"></i></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin Console</span></div>
+    </div>
+    <a class="nav-home-link" href="/"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> All interfaces</a>
+
+    <div class="nav-group-label">Platform</div>
+    <a class="nav-item" href="super-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="tenants.html"><i data-lucide="building-2"></i>Tenants / Agents</a>
+    <a class="nav-item" href="router-health.html"><i data-lucide="router"></i>Routers &amp; Health</a>
+    <a class="nav-item" href="payment-settings.html"><i data-lucide="credit-card"></i>Payment Gateways</a>
+    <a class="nav-item active" href="wallet.html"><i data-lucide="wallet"></i>Wallet & Payouts</a>
+    <a class="nav-item" href="plans.html"><i data-lucide="layers"></i>Subscription Plans</a>
+
+    <div class="nav-group-label">Insights</div>
+    <div class="nav-item"><i data-lucide="bar-chart-3"></i>Reports</div>
+    <div class="nav-item"><i data-lucide="settings"></i>System Settings</div>
+    <div class="nav-item"><i data-lucide="percent"></i>Commission Rules</div>
+    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support Tickets<span class="pill">6</span></a>
+    <div class="nav-item"><i data-lucide="scroll-text"></i>Audit Logs</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div><h1>INVITEES Pay — Wallet &amp; Payouts</h1><div class="sub">Chanzo cha mapato ya jukwaa: ada ya 5% kwa kila uondoaji (withdrawal)</div></div>
+      <div class="topbar-right">
+        <div class="theme-switch">
+          <div class="theme-dot" data-t="invitees"></div>
+          <div class="theme-dot" data-t="serengeti"></div>
+          <div class="theme-dot" data-t="usiku"></div>
+          <div class="theme-dot" data-t="anga"></div>
+        </div>
+        <div class="icon-btn"><i data-lucide="bell"></i><span class="dot-badge"></span></div>
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">EM</div><div><div class="who">Emmanuel</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown">
+            <div class="pd-item"><i data-lucide="user"></i> Wasifu Wangu</div>
+            <div class="pd-item"><i data-lucide="settings"></i> Mipangilio</div>
+            <div class="pd-sep"></div>
+            <div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka (Logout)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <div class="grid g-3" style="margin-bottom:18px;">
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="wallet"></i></div><div class="stat-value" id="walletBalance">—</div><div class="stat-label" id="walletBalanceLabel">Salio</div></div>
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="percent"></i></div><div class="stat-value" id="feePercent">5%</div><div class="stat-label" id="feeLabel">Ada ya uondoaji</div></div>
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="receipt"></i></div><div class="stat-value" id="txCount">0</div><div class="stat-label">Miamala</div></div>
+      </div>
+
+      <div class="grid g-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-head"><h3>Toa Fedha (Withdraw)</h3></div>
+          <div class="field">
+            <label>Kiasi (TZS)</label>
+            <div class="input-wrap"><i data-lucide="banknote" class="lead-ic"></i><input class="input" type="number" id="wdAmount" placeholder="50000" value="50000"></div>
+          </div>
+          <div class="field">
+            <label>Maelezo (si lazima)</label>
+            <div class="input-wrap"><i data-lucide="notepad-text" class="lead-ic"></i><input class="input" type="text" id="wdNote" placeholder="Mobile money / bank payout"></div>
+          </div>
+          <div class="hr"></div>
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted">Kiasi Ulichoomba</span><span id="rawAmt">TZS 0</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted">Ada (5%)</span><span id="feeAmt" style="color:var(--danger)">− TZS 0</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:14.5px; font-weight:800; margin-bottom:16px; padding-top:8px; border-top:1px dashed var(--border);"><span>Utapokea</span><span id="netAmt" style="color:var(--success)">TZS 0</span></div>
+          <button class="btn btn-primary btn-block" id="wdBtn" type="button"><i data-lucide="send" style="width:15px;height:15px"></i> Thibitisha Uondoaji</button>
+          <p id="wdFeedback" style="margin-top:10px;font-size:12.5px;font-weight:700;"></p>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Kuhusu Ada ya 5%</h3></div>
+          <div class="feature-row"><div class="fic"><i data-lucide="percent"></i></div><div><b>Chanzo cha Mapato ya Jukwaa</b><span>Ada hii inalipia server, SMS, malipo na matengenezo.</span></div></div>
+          <div class="feature-row"><div class="fic"><i data-lucide="eye"></i></div><div><b>Ni Wazi Kabla ya Kuthibitisha</b><span>Kiasi cha ada kinaonekana kabla ya kubonyeza Thibitisha.</span></div></div>
+          <div class="feature-row"><div class="fic"><i data-lucide="zap"></i></div><div><b>Hesabu kwa server</b><span>Ada inahesabiwa upya kwenye backend — si kutoka kwa browser peke yake.</span></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Historia ya Miamala</h3></div>
+        <table>
+          <thead><tr><th>Rejea</th><th>Aina</th><th>Kiasi</th><th>Ada</th><th>Hali</th><th>Tarehe</th></tr></thead>
+          <tbody id="txBody"><tr><td colspan="6" class="muted">Inapakia…</td></tr></tbody>
+        </table>
+      </div>
+
+      <div class="footer-note">INVITEES NETWORK · Wallet &amp; Payouts</div>
+    </div>
+  </main>
+</div>
+
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+  const s = dimariaGuard();
+  if(s && s.role !== 'superadmin'){
+    document.getElementById('consoleLabel').textContent = 'Business Owner Console';
+    document.querySelector('h1').nextElementSibling.textContent = 'Salio lako, uondoaji, na ada ya 5%';
+    document.getElementById('walletBalanceLabel').textContent = 'Salio Lako';
+  }
+  const fmt = n => 'TZS ' + Number(n || 0).toLocaleString('en-US');
+  let feePercent = 5;
+  function recalc(){
+    const amt = parseFloat(document.getElementById('wdAmount').value) || 0;
+    const fee = Math.round(amt * (feePercent / 100));
+    document.getElementById('rawAmt').textContent = fmt(amt);
+    document.getElementById('feeAmt').textContent = '− ' + fmt(fee);
+    document.getElementById('netAmt').textContent = fmt(amt - fee);
+  }
+  async function loadWallet(){
+    try{
+      const res = await dimariaApi.get('/wallet');
+      feePercent = Number(res.fee_percent || 5);
+      document.getElementById('walletBalance').textContent = fmt(res.balance);
+      document.getElementById('feePercent').textContent = feePercent + '%';
+      document.getElementById('txCount').textContent = String((res.transactions || []).length);
+      const body = document.getElementById('txBody');
+      if(!(res.transactions || []).length){
+        body.innerHTML = '<tr><td colspan="6" class="muted">Hakuna miamala bado.</td></tr>';
+      } else {
+        body.innerHTML = res.transactions.map(tx => `<tr>
+          <td class="mono">${tx.reference || ('#'+tx.id)}</td>
+          <td>${tx.type}</td>
+          <td>${fmt(tx.amount)}</td>
+          <td class="mono" style="color:var(--danger)">${tx.fee > 0 ? fmt(tx.fee) : '—'}</td>
+          <td><span class="badge ok">${tx.status}</span></td>
+          <td>${tx.created_at || ''}</td>
+        </tr>`).join('');
+      }
+      recalc();
+      if(window.lucide) lucide.createIcons();
+    }catch(err){
+      document.getElementById('txBody').innerHTML = `<tr><td colspan="6" style="color:var(--danger)">${err.message}</td></tr>`;
+    }
+  }
+  document.getElementById('wdAmount').addEventListener('input', recalc);
+  document.getElementById('wdBtn').addEventListener('click', async ()=>{
+    const btn = document.getElementById('wdBtn');
+    const feedback = document.getElementById('wdFeedback');
+    const amount = parseFloat(document.getElementById('wdAmount').value) || 0;
+    btn.disabled = true; feedback.textContent = 'Inashughulikia…'; feedback.style.color = 'var(--text-dim)';
+    try{
+      const res = await dimariaApi.post('/wallet/withdraw', {
+        amount,
+        note: document.getElementById('wdNote').value.trim(),
+      });
+      feedback.style.color = 'var(--success)';
+      feedback.textContent = `Umefanikiwa. Ref ${res.data.reference}. Utapokea ${fmt(res.data.net)}.`;
+      await loadWallet();
+    }catch(err){
+      feedback.style.color = 'var(--danger)';
+      feedback.textContent = err.message || 'Uondoaji umeshindikana';
+    }finally{
+      btn.disabled = false;
+    }
+  });
+  recalc();
+  loadWallet();
+</script>
+</body>
+</html>

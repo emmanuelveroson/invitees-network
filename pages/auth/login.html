@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="sw" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ingia — INVITEES Wi-Fi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/theme.css">
+<link rel="stylesheet" href="../../assets/css/app.css">
+<link rel="stylesheet" href="../../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+<div class="auth-wrap">
+
+  <aside class="auth-side">
+    <div class="auth-blob floaty" style="width:340px;height:340px; background:var(--accent); top:-120px; left:-100px;"></div>
+    <div class="auth-blob floaty" style="width:300px;height:300px; background:var(--accent-2); bottom:-110px; right:-90px; animation-delay:1.2s;"></div>
+
+    <div class="abrand">
+      <div class="brand-mark"><i data-lucide="wifi"></i></div>
+      <div><b>INVITEES Wi-Fi</b><span>Multi-Tenant Platform</span></div>
+    </div>
+
+    <div>
+      <h2>Simamia mtandao wako wa Wi-Fi kutoka sehemu moja.</h2>
+      <div class="auth-features">
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="router"></i></div>
+          <div><b>MikroTik Auto-Connect</b><span>Router zako zote — RADIUS na hotspot sync bila usumbufu.</span></div>
+        </div>
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="wallet"></i></div>
+          <div><b>Malipo &amp; Wallet</b><span>Snippe kwa malipo, BEEM kwa SMS za voucher, wallet ya moja kwa moja.</span></div>
+        </div>
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="shield-check"></i></div>
+          <div><b>Salama na inayotegemewa</b><span>Kila kitendo kina audit log — data yako iko salama.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-side-foot"><i data-lucide="lock" style="width:13px;height:13px"></i> Muunganisho umesimbwa (encrypted) · © 2026 INVITEES Wi-Fi</div>
+  </aside>
+
+  <section class="auth-form-col">
+    <a class="auth-top-link" href="/"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Rudi mwanzo</a>
+    <div class="theme-switch" style="position:absolute; top:24px; left:28px; z-index:2;">
+      <div class="theme-dot" data-t="serengeti"></div><div class="theme-dot" data-t="usiku"></div><div class="theme-dot" data-t="anga"></div><div class="theme-dot" data-t="zanzibar"></div>
+    </div>
+
+    <div class="auth-card">
+      <div class="mobile-brand"><div class="brand-mark" style="width:34px;height:34px;"><i data-lucide="wifi" style="width:17px;height:17px"></i></div><b>INVITEES Wi-Fi</b></div>
+
+      <h1>Karibu tena 👋</h1>
+      <p class="lede">Ingia kwenye akaunti yako kuendelea kusimamia mtandao wako.</p>
+
+      <div id="verifiedAlert" class="auth-alert ok" style="display:none;"><i data-lucide="check-circle-2"></i> Namba yako imethibitishwa. Sasa unaweza kuingia.</div>
+      <div id="resetAlert" class="auth-alert ok" style="display:none;"><i data-lucide="check-circle-2"></i> Password mpya imehifadhiwa. Tumia kuingia.</div>
+
+      <div class="role-tabs">
+        <div class="role-tab" data-role="superadmin">Super Admin</div>
+        <div class="role-tab" data-role="bizowner">Business Owner</div>
+        <div class="role-tab" data-role="installer">Agent</div>
+        <div class="role-tab" data-role="reseller">Reseller</div>
+      </div>
+
+      <div class="auth-alert info" data-field="installer" style="display:none;"><i data-lucide="shield-check"></i> <div>Akaunti za Agent (mfundi wa usakinishaji) zinaundwa na kuidhinishwa na Super Admin pekee. Namba yako ya Rejea itathibitishwa kabla ya kuingia.</div></div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label>Email au Namba ya Simu</label>
+          <div class="input-wrap">
+            <i data-lucide="user" class="lead-ic"></i>
+            <input class="input" type="text" name="identifier" placeholder="you@example.com au 07XXXXXXXX" autocomplete="username">
+          </div>
+          <div class="field-error">Tafadhali jaza sehemu hii.</div>
+        </div>
+
+        <div class="field" data-field="reference" style="display:none;">
+          <label>Namba ya Rejea (Reference Number)</label>
+          <div class="input-wrap">
+            <i data-lucide="shield-check" class="lead-ic"></i>
+            <input class="input" type="text" name="reference_number" placeholder="mfano: REF-AG-4471" style="text-transform:uppercase;">
+          </div>
+          <div class="field-error">Namba ya rejea inahitajika kuthibitisha kuwa wewe ni Agent aliyeidhinishwa na Super Admin.</div>
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap has-trail">
+            <i data-lucide="lock" class="lead-ic"></i>
+            <input class="input" type="password" name="password" placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="trail-btn" data-toggle-pass><i data-lucide="eye"></i></button>
+          </div>
+          <div class="field-error">Tafadhali jaza password.</div>
+        </div>
+
+        <div class="row-between">
+          <label class="check-row"><span class="checkbox"><i data-lucide="check"></i></span> Nikumbuke</label>
+          <span class="link-accent" onclick="location.href='forgot-password.html'">Umesahau password?</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block"><i data-lucide="log-in" style="width:15px;height:15px"></i> Ingia</button>
+      </form>
+
+      <div class="divider-or" data-field="hide-installer">AU</div>
+      <button type="button" class="btn btn-ghost btn-block" data-field="hide-installer" onclick="alert('Demo tu — muunganisho wa OTP kwa simu utawashwa kupitia BEEM SMS kwenye toleo la uzalishaji (production).')"><i data-lucide="phone" style="width:15px;height:15px"></i> Ingia kwa msimbo wa SMS</button>
+
+      <div class="foot-switch" data-field="hide-installer">Huna akaunti? <span class="link-accent" onclick="location.href='register.html'">Jisajili sasa</span></div>
+      <div class="foot-switch" data-field="installer-only" style="display:none;">Huna Namba ya Rejea? <span class="link-accent" onclick="alert('Wasiliana na Super Admin wa jukwaa kupata Namba yako ya Rejea kama Agent aliyeidhinishwa.')">Wasiliana na Super Admin</span></div>
+    </div>
+  </section>
+</div>
+
+<script src="../../assets/js/theme.js"></script>
+<script src="../../assets/js/api.js"></script>
+<script src="../../assets/js/auth.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', ()=>{
+  const p = new URLSearchParams(location.search);
+  if(p.get('verified')) document.getElementById('verifiedAlert').style.display='flex';
+  if(p.get('reset')) document.getElementById('resetAlert').style.display='flex';
+});
+</script>
+</body>
+</html>

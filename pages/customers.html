@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Customers — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><i data-lucide="wifi"></i></div><div class="brand-name">INVITEES<span>Console</span></div></div>
+    <a class="nav-home-link" href="/">Home</a>
+    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item active" href="customers.html"><i data-lucide="users"></i>Customers</a>
+    <a class="nav-item" href="vouchers.html"><i data-lucide="ticket"></i>Vouchers</a>
+    <a class="nav-item" href="router-health.html"><i data-lucide="router"></i>Routers</a>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Customers</h1><div class="sub">Active and recent WiFi sessions</div></div>
+      <div class="topbar-right">
+        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">U</div><div><div class="who">User</div><div class="role">Role</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <table>
+          <thead><tr><th>ID</th><th>Phone / Device</th><th>Package</th><th>Status</th><th>Started</th><th>Ends</th></tr></thead>
+          <tbody id="rows"><tr><td colspan="6" class="hint">Inapakia…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="footer-note">INVITEES NETWORK · Customers</div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/dashboard.js"></script>
+<script>
+  const s = dimariaGuard();
+  document.addEventListener('DOMContentLoaded', async ()=>{
+    inviteesFillProfile(s);
+    try{
+      const res = await dimariaApi.get('/customers');
+      const rows = res.customers || [];
+      const tb = document.getElementById('rows');
+      if(!rows.length){ tb.innerHTML = '<tr><td colspan="6" class="hint">Hakuna customers bado.</td></tr>'; return; }
+      tb.innerHTML = rows.map(c=>`<tr>
+        <td class="mono">#${c.id}</td>
+        <td>${c.phone || c.device_mac || '—'}</td>
+        <td>${c.package_name || ('#'+(c.package_id||'—'))}</td>
+        <td><span class="badge ${c.status==='active'?'ok':'warn'}">${c.status}</span></td>
+        <td>${(c.session_started_at||'').slice(0,16)}</td>
+        <td>${(c.session_ends_at||'').slice(0,16)}</td>
+      </tr>`).join('');
+    }catch(e){
+      document.getElementById('rows').innerHTML = '<tr><td colspan="6" style="color:var(--danger)">'+(e.message||'Error')+'</td></tr>';
+    }
+  });
+</script>
+</body>
+</html>

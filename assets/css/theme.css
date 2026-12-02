@@ -1,0 +1,170 @@
+/* ============================================================
+   DI MARIA WI-FI — THEME TOKENS
+   Four selectable themes, switched via [data-theme] on <html>
+   ============================================================ */
+
+:root{
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --font-display: 'Sora', 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+
+/* ---------------------------------------------------------
+   THEME 1 — "SERENGETI"  (light, warm-professional, teal/gold)
+--------------------------------------------------------- */
+[data-theme="serengeti"]{
+  --bg: #F3F6F5;
+  --bg-image: radial-gradient(1200px 600px at 90% -10%, #E4F3EE 0%, transparent 60%),
+              radial-gradient(900px 500px at -10% 110%, #FCF3DE 0%, transparent 55%);
+  --sidebar-bg: linear-gradient(180deg,#0B2B26 0%, #0D3A32 100%);
+  --sidebar-text: #BFE3D9;
+  --sidebar-text-dim: #6F998C;
+  --sidebar-active: linear-gradient(90deg, #16A085 0%, #10B79B 100%);
+  --surface: #FFFFFF;
+  --surface-2: #F7FAF9;
+  --border: #E3EAE8;
+  --text: #10231E;
+  --text-dim: #5B6D67;
+  --accent: #0F8B7E;
+  --accent-2: #E3A008;
+  --accent-grad: linear-gradient(135deg,#12A28F 0%, #0B6E62 100%);
+  --success: #17A673;
+  --warning: #D89416;
+  --danger: #DB5461;
+  --info: #3B82C4;
+  --shadow-card: 0 1px 2px rgba(16,35,30,.04), 0 12px 24px -12px rgba(16,35,30,.12);
+  --shadow-pop: 0 20px 40px -12px rgba(15,139,126,.35);
+  --glass-surface: rgba(255,255,255,.7);
+  --glass-border: rgba(16,35,30,.08);
+  --chart-grid: rgba(16,35,30,.08);
+  --scheme: light;
+}
+
+/* ---------------------------------------------------------
+   THEME 2 — "USIKU"  (night glass · 3D depth · neon teal/violet)
+--------------------------------------------------------- */
+[data-theme="usiku"]{
+  --bg: #060912;
+  --bg-image: radial-gradient(1000px 600px at 15% 0%, rgba(35,240,199,.10) 0%, transparent 55%),
+              radial-gradient(900px 700px at 100% 20%, rgba(139,92,246,.14) 0%, transparent 55%),
+              radial-gradient(700px 500px at 50% 120%, rgba(35,240,199,.08) 0%, transparent 60%);
+  --sidebar-bg: linear-gradient(180deg, rgba(13,18,32,.92) 0%, rgba(8,11,20,.96) 100%);
+  --sidebar-text: #A9B6D6;
+  --sidebar-text-dim: #5C6689;
+  --sidebar-active: linear-gradient(90deg, rgba(35,240,199,.18), rgba(139,92,246,.18));
+  --surface: rgba(255,255,255,.045);
+  --surface-2: rgba(255,255,255,.03);
+  --border: rgba(255,255,255,.08);
+  --text: #EDF1FB;
+  --text-dim: #8C97BE;
+  --accent: #23F0C7;
+  --accent-2: #8B5CF6;
+  --accent-grad: linear-gradient(135deg,#23F0C7 0%, #6C63FF 100%);
+  --success: #34E7A6;
+  --warning: #F5B942;
+  --danger: #FF6B81;
+  --info: #5EC8F2;
+  --shadow-card: 0 1px 0 rgba(255,255,255,.04) inset, 0 20px 45px -20px rgba(0,0,0,.6);
+  --shadow-pop: 0 0 0 1px rgba(35,240,199,.25), 0 25px 60px -18px rgba(35,240,199,.35);
+  --glass-surface: rgba(18,22,38,.55);
+  --glass-border: rgba(255,255,255,.09);
+  --chart-grid: rgba(255,255,255,.08);
+  --scheme: dark;
+}
+
+/* ---------------------------------------------------------
+   THEME 3 — "ANGA"  (vibrant gradient · glossy 3D extrusion)
+--------------------------------------------------------- */
+[data-theme="anga"]{
+  --bg: #120A2E;
+  --bg-image: radial-gradient(1100px 650px at 100% -10%, rgba(255,107,107,.20) 0%, transparent 55%),
+              radial-gradient(900px 600px at -10% 30%, rgba(34,211,238,.20) 0%, transparent 55%),
+              radial-gradient(1000px 700px at 50% 120%, rgba(139,92,246,.25) 0%, transparent 60%);
+  --sidebar-bg: linear-gradient(200deg, #1B1040 0%, #2A0F52 60%, #170A38 100%);
+  --sidebar-text: #D9CCFF;
+  --sidebar-text-dim: #7A6BAE;
+  --sidebar-active: linear-gradient(90deg, #FF6B6B 0%, #8B5CF6 100%);
+  --surface: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.02));
+  --surface-2: rgba(255,255,255,.045);
+  --border: rgba(255,255,255,.12);
+  --text: #F5F2FF;
+  --text-dim: #B4A8DE;
+  --accent: #FF6B6B;
+  --accent-2: #22D3EE;
+  --accent-grad: linear-gradient(135deg,#FF6B6B 0%, #8B5CF6 55%, #22D3EE 100%);
+  --success: #37E0A4;
+  --warning: #FFC857;
+  --danger: #FF5D8F;
+  --info: #22D3EE;
+  --shadow-card: 0 2px 0 rgba(255,255,255,.08) inset, 0 30px 60px -22px rgba(120,40,220,.55);
+  --shadow-pop: 0 25px 55px -15px rgba(255,107,107,.45);
+  --glass-surface: rgba(30,18,60,.55);
+  --glass-border: rgba(255,255,255,.14);
+  --chart-grid: rgba(255,255,255,.10);
+  --scheme: dark;
+}
+
+/* ---------------------------------------------------------
+   THEME 4 — "INVITEES"  (navy + orange — from marketing site)
+--------------------------------------------------------- */
+[data-theme="invitees"]{
+  --bg: #F9FAFB;
+  --bg-image: radial-gradient(1000px 560px at 100% -8%, rgba(245,114,0,.08) 0%, transparent 55%),
+              radial-gradient(800px 500px at -5% 105%, rgba(0,21,100,.06) 0%, transparent 55%);
+  --sidebar-bg: linear-gradient(180deg, #001564 0%, #00103f 100%);
+  --sidebar-text: #D7DEF5;
+  --sidebar-text-dim: #8E9BC8;
+  --sidebar-active: linear-gradient(90deg, #F57200 0%, #E06500 100%);
+  --surface: #FFFFFF;
+  --surface-2: #F3F5F9;
+  --border: #E5E7EB;
+  --text: #101828;
+  --text-dim: #4A5565;
+  --accent: #F57200;
+  --accent-2: #001564;
+  --accent-grad: linear-gradient(135deg,#F57200 0%, #E06500 100%);
+  --success: #008236;
+  --warning: #973C00;
+  --danger: #B42318;
+  --info: #175CD3;
+  --shadow-card: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px -1px rgba(0,0,0,.06);
+  --shadow-pop: 0 20px 40px -18px rgba(245,114,0,.45);
+  --glass-surface: rgba(255,255,255,.82);
+  --glass-border: rgba(16,24,40,.08);
+  --chart-grid: rgba(16,24,40,.08);
+  --scheme: light;
+}
+
+/* ---------------------------------------------------------
+   THEME 5 — "ZANZIBAR"  (warm cream · black nav · amber accent)
+--------------------------------------------------------- */
+[data-theme="zanzibar"]{
+  --bg: #F4EEE1;
+  --bg-image: radial-gradient(1000px 560px at 100% -8%, rgba(242,124,43,.10) 0%, transparent 55%),
+              radial-gradient(800px 500px at -5% 105%, rgba(22,20,17,.06) 0%, transparent 55%);
+  --sidebar-bg: linear-gradient(180deg, #161410 0%, #0F0D0A 100%);
+  --sidebar-text: #E9E1D2;
+  --sidebar-text-dim: #8C8474;
+  --sidebar-active: linear-gradient(90deg, #F2792B 0%, #E4572E 100%);
+  --surface: #FFFCF5;
+  --surface-2: #EFE7D6;
+  --border: #E2D8C2;
+  --text: #201B12;
+  --text-dim: #6B6152;
+  --accent: #F2792B;
+  --accent-2: #1F1B16;
+  --accent-grad: linear-gradient(135deg,#F5943D 0%, #E4572E 100%);
+  --success: #3E8E5B;
+  --warning: #C97A17;
+  --danger: #C24634;
+  --info: #2E6E8E;
+  --shadow-card: 0 1px 2px rgba(32,27,18,.05), 0 16px 32px -16px rgba(32,27,18,.16);
+  --shadow-pop: 0 22px 45px -15px rgba(242,121,43,.4);
+  --glass-surface: rgba(255,252,245,.75);
+  --glass-border: rgba(32,27,18,.08);
+  --chart-grid: rgba(32,27,18,.08);
+  --scheme: light;
+}
