@@ -32,7 +32,7 @@
 
   <div class="portal-wrap">
     <div class="portal-top">
-      <div class="portal-brand" id="portalBrand"><i data-lucide="wifi"></i> INVITEES Wi-Fi</div>
+      <div class="portal-brand" id="portalBrand"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" style="height:56px;width:auto;display:block;margin:0 auto 8px;border-radius:10px;" /> INVITEES NETWORK</div>
       <a id="careLink" href="#" style="display:none;font-size:12px;font-weight:700;color:var(--accent);"></a>
     </div>
     <div id="announceBar" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(245,114,0,.12);font-size:12.5px;font-weight:700;"></div>
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
       const res = await dimariaApi.get('/portal/settings?tenant_id=' + tenantId);
       const s = res.settings || {};
       const brand = s.brand_name || 'INVITEES NETWORK';
-      document.getElementById('portalBrand').innerHTML = '<i data-lucide="wifi"></i> ' + brand;
+      document.getElementById('portalBrand').innerHTML = '<img src="../assets/brand/invitees-network-logo.png" alt="" style="height:56px;width:auto;display:block;margin:0 auto 8px;border-radius:10px;" /> ' + brand;
       document.getElementById('portalHeroTitle').textContent = 'Karibu ' + brand;
       if(s.announce){
         const bar = document.getElementById('announceBar');

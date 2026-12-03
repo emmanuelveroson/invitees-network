@@ -84,8 +84,7 @@ final class SnippeGateway implements PaymentGatewayInterface
         // use a public HTTPS URL in SNIPPE_WEBHOOK_URL for production delivery callbacks.
         $webhook = trim((string) env('SNIPPE_WEBHOOK_URL', ''));
         if ($webhook === '') {
-            $appUrl = rtrim((string) env('APP_URL', 'http://127.0.0.1:8080'), '/');
-            $webhook = $appUrl . '/api/webhooks/snippe';
+            $webhook = app_url('/api/webhooks/snippe');
         }
         $body['webhook_url'] = $webhook;
 

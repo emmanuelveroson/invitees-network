@@ -1,12 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
+<script>
+window.INVITEES_BASE=(location.pathname.indexOf('/wifi')===0?'/wifi':'');
+(function(b){
+  var l=document.createElement('link');l.rel='stylesheet';l.href=b+'/styles.css';document.head.appendChild(l);
+  var s=document.createElement('script');s.defer=true;s.src=b+'/app.js';document.head.appendChild(s);
+})(window.INVITEES_BASE);
+</script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <title>INVITEES NETWORK — Multi-Tenant WiFi Billing</title>
-    <link rel="stylesheet" href="/styles.css" />
-    <script defer src="/app.js"></script>
   </head>
   <body>
     <div id="app"></div>

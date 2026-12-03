@@ -21,12 +21,11 @@ final class OmadaRadiusService
 
     public function setupSheet(array $router): array
     {
-        $site = rtrim((string) env('APP_URL', 'https://wifi.inviteescard.com'), '/');
         $secret = (string) ($router['radius_secret'] ?? env('RADIUS_SECRET', 'change-me'));
         return [
             'brand' => 'INVITEES NETWORK',
             'vendor' => $router['vendor'] ?? 'omada',
-            'portal_url' => $site . '/pages/portal.html?tenant_id=' . (int) ($router['tenant_id'] ?? 0),
+            'portal_url' => app_url('/pages/portal.html?tenant_id=' . (int) ($router['tenant_id'] ?? 0)),
             'radius' => [
                 'auth_port' => 1812,
                 'acct_port' => 1813,

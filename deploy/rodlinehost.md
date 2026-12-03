@@ -25,7 +25,8 @@ Upload `invitees-network-deploy.zip`.
 Copy `.env.example` → `.env` and set:
 
 ```env
-APP_URL=https://your-domain.tz
+APP_URL=https://inviteescard.com/wifi
+APP_BASE_PATH=/wifi
 APP_DEBUG=false
 DB_DRIVER=mysql
 DB_HOST=localhost
@@ -39,13 +40,16 @@ RESEND_API_KEY=...
 MAIL_FROM=noreply@inviteescard.com
 SNIPPE_SECRET_KEY=...
 SNIPPE_WEBHOOK_SECRET=...
-SNIPPE_WEBHOOK_URL=https://www.inviteescard.com/api/webhooks/snippe
+SNIPPE_WEBHOOK_URL=https://inviteescard.com/wifi/api/webhooks/snippe
 MIKROTIK_HOST=
 MIKROTIK_USER=admin
 MIKROTIK_PASS=
+TRIAL_DAYS=0
 ```
 
 `SNIPPE_WEBHOOK_URL` **must be HTTPS** or package USSD charges will fail.
+
+For the Card+WiFi path layout (`public_html/wifi`), follow [INVITEESCARD_WIFI_PATH.md](./INVITEESCARD_WIFI_PATH.md).
 
 ## 5. Setup once
 SSH or cPanel Terminal:
@@ -69,6 +73,6 @@ php scripts/seed.php   # optional demo accounts
 4. After voucher/payment, system creates Hotspot user `username=password=VOUCHER_CODE`
 
 ## 8. Verify
-- `https://your-domain.tz/api/health`
+- `https://inviteescard.com/wifi/api/health`
 - Buy package on portal → USSD on phone
 - Redeem voucher → MikroTik user created (if API reachable)

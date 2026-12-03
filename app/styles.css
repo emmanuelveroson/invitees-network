@@ -28,6 +28,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .header-inner { width: 100%; max-width: 1280px; height: 100%; padding: 0 32px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; color: var(--ink); font-weight: 700; font-size: 18px; letter-spacing: -.45px; }
 .brand-mark { width: 30px; height: 30px; border-radius: 9px; display: inline-grid; place-items: center; color: white; background: var(--orange); font-size: 17px; font-weight: 700; }
+.brand-logo { display: block; height: 52px; width: auto; max-width: 180px; object-fit: contain; }
+.footer-brand .brand-logo { height: 64px; max-width: 200px; }
+.login-brand .brand-logo { height: 72px; max-width: 220px; margin-bottom: 8px; }
 .main-nav { display: flex; align-items: center; justify-content: center; gap: 31px; margin: 0 auto; }
 .nav-link, .sign-in { color: var(--body); font-size: 14px; font-weight: 500; white-space: nowrap; transition: color .15s ease; }
 .nav-link:hover, .nav-link.is-active, .sign-in:hover { color: var(--navy); }
@@ -57,6 +60,8 @@ h1, h2, h3, p { margin-top: 0; }
 .footer-inner { width: 100%; max-width: 1280px; margin: 0 auto; padding: 44px 32px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
 .footer-brand { font-size: 16px; }
 .footer-brand .brand-mark { width: 27px; height: 27px; border-radius: 8px; font-size: 15px; }
+.site-header { height: auto; min-height: 69px; }
+.header-inner { min-height: 69px; padding-top: 8px; padding-bottom: 8px; }
 .footer-about p { max-width: 280px; margin: 15px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
 .footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; }
 .footer-column h3 { margin: 3px 0 4px; font-size: 14px; font-weight: 600; }

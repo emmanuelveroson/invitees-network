@@ -180,7 +180,7 @@ final class RouterService
                 continue;
             }
             $client = $this->clientFor($router);
-            $portal = rtrim((string) env('APP_URL', ''), '/') . '/pages/portal.html?tenant_id=' . $tenantId;
+            $portal = app_url('/pages/portal.html?tenant_id=' . $tenantId);
             // Best-effort walled garden
             $client->pushHotspotDefaults($portal);
             $res = $client->grantHotspotUser($username, $password, $limit, $mac, 'default', $comment);

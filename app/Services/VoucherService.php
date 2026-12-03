@@ -113,7 +113,7 @@ final class VoucherService
             'brand' => 'INVITEES NETWORK',
             'batch' => $batch,
             'vouchers' => $rows,
-            'print_url' => rtrim((string) env('APP_URL', ''), '/') . '/pages/voucher-print.html?batch=' . urlencode($batch) . '&tenant_id=' . $tenantId,
+            'print_url' => app_url('/pages/voucher-print.html?batch=' . urlencode($batch) . '&tenant_id=' . $tenantId),
         ];
     }
 

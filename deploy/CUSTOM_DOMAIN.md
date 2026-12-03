@@ -1,31 +1,24 @@
-# Custom domain: wifi.inviteescard.com
+# Custom URL: https://inviteescard.com/wifi
 
-**Card site stays on** `https://www.inviteescard.com` (RodLine).  
-**INVITEES NETWORK Wi‑Fi app** uses `https://wifi.inviteescard.com`.
+**Card site** stays on `https://www.inviteescard.com` (RodLine).  
+**INVITEES NETWORK Wi‑Fi** is served under the same domain at **`/wifi`**.
 
-## DNS (RodLine / cPanel Zone Editor)
+See full steps: [INVITEESCARD_WIFI_PATH.md](./INVITEESCARD_WIFI_PATH.md)
 
-| Type | Name | Value |
-|------|------|--------|
-| **CNAME** | `wifi` | `invitees-network.onrender.com` |
-
-Remove any conflicting A/AAAA for `wifi`. Then in Render → invitees-network → Custom Domains → add `wifi.inviteescard.com` → Verify.
-
-## Env (Render)
+## Env (RodLine `/wifi` folder)
 
 ```
-APP_URL=https://wifi.inviteescard.com
-SNIPPE_WEBHOOK_URL=https://wifi.inviteescard.com/api/webhooks/snippe
+APP_URL=https://inviteescard.com/wifi
+APP_BASE_PATH=/wifi
+SNIPPE_WEBHOOK_URL=https://inviteescard.com/wifi/api/webhooks/snippe
 SMS_PROVIDERS=rodsms
-DB_DATABASE=storage/data/invitees.sqlite
+TRIAL_DAYS=0
 DEFAULT_TENANT_ID=1
 MIKROTIK_HOST=...
 MIKROTIK_USER=admin
 MIKROTIK_PASS=...
 ```
 
-## GitHub ↔ Render
+## Optional: Render staging
 
-Repo must be **public** or GitHub must be connected to Render, otherwise clone fails:
-
-`fatal: could not read Username for 'https://github.com'`
+You can still run a Docker staging service on Render (`*.onrender.com`) with `APP_URL` set to that Render URL and **without** `RewriteBase /wifi/`. Production for Card+WiFi is the RodLine path install above.

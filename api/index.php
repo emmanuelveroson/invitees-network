@@ -18,9 +18,17 @@ use DiMaria\Services\TenantScope;
 use DiMaria\Services\VoucherService;
 use DiMaria\Services\WalletService;
 
-header('Access-Control-Allow-Origin: ' . (env('APP_URL', '*') === '*' ? '*' : (string) env('APP_URL')));
+$allowOrigin = (string) env('APP_URL', '*');
+if ($allowOrigin !== '*') {
+    $parts = parse_url($allowOrigin);
+    if (!empty($parts['scheme']) && !empty($parts['host'])) {
+        $allowOrigin = $parts['scheme'] . '://' . $parts['host']
+            . (isset($parts['port']) ? ':' . $parts['port'] : '');
+    }
+}
+header('Access-Control-Allow-Origin: ' . ($allowOrigin === '*' ? '*' : $allowOrigin));
 header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Headers: Content-Type');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Api-Token');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 if (Request::method() === 'OPTIONS') {
     http_response_code(204);
@@ -28,6 +36,7 @@ if (Request::method() === 'OPTIONS') {
 }
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = app_strip_base($path);
 $path = preg_replace('#^/api#', '', $path) ?: '/';
 $path = rtrim($path, '/') ?: '/';
 
@@ -246,7 +255,7 @@ try {
             if ($user['role'] !== 'superadmin') {
                 TenantScope::assertOwns($user, (int) $router['tenant_id']);
             }
-            $portal = rtrim((string) env('APP_URL', ''), '/') . '/pages/portal.html?tenant_id=' . (int) $router['tenant_id'];
+            $portal = app_url('pages/portal.html?tenant_id=' . (int) $router['tenant_id']);
             $res = $svc->clientFor($router)->pushHotspotDefaults($portal);
             Response::ok(['data' => $res], $res['ok'] ? 'Provisioned' : 'Provision failed');
         })(),
@@ -532,7 +541,7 @@ try {
                 'hosting' => [
                     'provider' => 'rodlinehost',
                     'portal' => 'https://rodlinehost.com/login',
-                    'docs_note' => 'Deploy via cPanel/PHP on RodLine Hosting; point document root to project and set APP_URL.',
+                    'docs_note' => 'Deploy under https://inviteescard.com/wifi on RodLine (see deploy/INVITEESCARD_WIFI_PATH.md).',
                 ],
             ]);
         })(),

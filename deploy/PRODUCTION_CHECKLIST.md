@@ -3,21 +3,18 @@
 ## Done in platform
 - Free trial removed (tenants start `active`)
 - Resellers auto-link to invite/default/first tenant
-- `APP_URL` target: `https://wifi.inviteescard.com`
+- Path URL target: `https://inviteescard.com/wifi`
 - MikroTik auto from `MIKROTIK_HOST` / `USER` / `PASS`
-- GitHub repo `invitees-network` set **public** for Render clones
+- GitHub repo `invitees-network` set **public** for clones
 
-## You still set once (secrets / DNS)
+## Deploy under inviteescard.com/wifi (RodLine)
 
-1. **DNS (RodLine Zone Editor)**  
-   CNAME `wifi` → `invitees-network.onrender.com`
+1. Pack: `powershell -File deploy/pack.ps1`
+2. Extract zip into `public_html/wifi`
+3. Copy `.env.example` → `.env` with `APP_URL=https://inviteescard.com/wifi` and `APP_BASE_PATH=/wifi`
+4. Confirm `.htaccess` has `RewriteBase /wifi/` (pack enables this)
+5. `php scripts/setup.php`
+6. Set secrets: `RODSMS_API_KEY`, `RESEND_API_KEY`, `SNIPPE_*`, `MIKROTIK_*`
+7. Captive portal: `https://inviteescard.com/wifi/pages/portal.html?tenant_id=1`
 
-2. **Render → Custom Domains**  
-   Add `wifi.inviteescard.com` → Verify
-
-3. **Render → Environment (secrets)**  
-   `MIKROTIK_HOST`, `MIKROTIK_USER`, `MIKROTIK_PASS`  
-   `RODSMS_API_KEY`, `RESEND_API_KEY`, `SNIPPE_SECRET_KEY`, `SNIPPE_WEBHOOK_SECRET`
-
-4. Captive portal URL on MikroTik:  
-   `https://wifi.inviteescard.com/pages/portal.html?tenant_id=1`
+See [INVITEESCARD_WIFI_PATH.md](./INVITEESCARD_WIFI_PATH.md).

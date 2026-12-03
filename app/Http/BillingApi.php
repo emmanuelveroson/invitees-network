@@ -376,7 +376,7 @@ final class BillingApi
             Response::ok([
                 'name' => 'INVITEES NETWORK',
                 'currency' => 'TZS',
-                'portal_url' => rtrim((string) env('APP_URL', ''), '/') . '/pages/portal.html',
+                'portal_url' => app_url('/pages/portal.html'),
                 'registration_open' => true,
                 'features' => ['vouchers', 'snippe', 'mikrotik', 'omada_radius', 'commission'],
             ]);

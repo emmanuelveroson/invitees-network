@@ -5,12 +5,14 @@ declare(strict_types=1);
  * PHP built-in server router.
  * Usage: php -S 0.0.0.0:8080 router.php
  *
- * Marketing site: app/dist (INVITEES NETWORK)
- * SaaS consoles:  /pages/*
- * API:            /api/*
+ * Supports APP_BASE_PATH=/wifi for https://inviteescard.com/wifi
  */
 
+require_once __DIR__ . '/config/env.php';
+dimaria_load_env();
+
 $uri = urldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+$uri = app_strip_base($uri);
 
 if (str_starts_with($uri, '/api')) {
     require __DIR__ . '/api/index.php';
@@ -19,7 +21,6 @@ if (str_starts_with($uri, '/api')) {
 
 $dist = __DIR__ . '/app/dist';
 
-// Marketing static assets (must be served from app/dist, not project root)
 $distAsset = $dist . $uri;
 if ($uri !== '/' && is_file($distAsset)) {
     $ext = strtolower(pathinfo($distAsset, PATHINFO_EXTENSION));
@@ -45,7 +46,6 @@ if ($uri !== '/' && is_file($distAsset)) {
     return true;
 }
 
-// Existing project files under /pages, /assets, /storage, etc.
 $file = __DIR__ . $uri;
 if ($uri !== '/' && is_file($file)) {
     return false;

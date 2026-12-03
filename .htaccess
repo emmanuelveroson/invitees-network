@@ -1,4 +1,7 @@
 RewriteEngine On
+# Path install at https://inviteescard.com/wifi — pack.ps1 enables this for RodLine zip.
+# Leave commented for root installs (Render / local).
+# RewriteBase /wifi/
 
 # Prefer HTTPS when available (RodLine / cPanel)
 RewriteCond %{HTTPS} !=on
@@ -15,7 +18,7 @@ RewriteRule ^ - [L]
 RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 
 # Marketing SPA assets + routes from app/dist
-RewriteRule ^(styles\.css|app\.js|brand-mark\.svg|dashboard-.*\.svg)$ app/dist/$1 [L]
+RewriteRule ^(styles\.css|app\.js|brand-mark\.svg|brand-mark\.png|invitees-network-logo\.png|dashboard-.*\.svg)$ app/dist/$1 [L]
 RewriteRule ^(pricing|become-wakala|about|contact|login)/?$ app/dist/$1/index.html [L]
 RewriteRule ^$ app/dist/index.html [L]
 

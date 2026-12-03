@@ -72,7 +72,7 @@ if ($full) {
     $health = $svc->pollOne($full);
     echo "Poll: {$health['message']}\n";
     if ($autoProvision) {
-        $portal = rtrim((string) env('APP_URL', ''), '/') . '/pages/portal.html?tenant_id=' . $tenantId;
+        $portal = app_url('/pages/portal.html?tenant_id=' . $tenantId);
         $prov = $svc->clientFor($full)->pushHotspotDefaults($portal);
         echo "Provision: {$prov['message']}\n";
     }

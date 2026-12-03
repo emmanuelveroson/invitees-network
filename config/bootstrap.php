@@ -41,12 +41,34 @@ spl_autoload_register(static function (string $class): void {
 });
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_name((string) env('SESSION_NAME', 'dimaria_sess'));
+    session_name((string) env('SESSION_NAME', 'invitees_sess'));
+    $cookiePath = app_base_path() !== '' ? app_base_path() : '/';
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => $cookiePath,
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || ((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+    ]);
     session_start([
         'cookie_httponly' => true,
         'cookie_samesite' => 'Lax',
         'use_strict_mode' => true,
     ]);
+}
+
+// Default public URL for path install under inviteescard.com/wifi
+if (!getenv('APP_URL') && empty($_ENV['APP_URL'])) {
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if (preg_match('/inviteescard\.com$/i', $host)) {
+        $_ENV['APP_URL'] = 'https://inviteescard.com/wifi';
+        putenv('APP_URL=https://inviteescard.com/wifi');
+        if (!getenv('APP_BASE_PATH') && empty($_ENV['APP_BASE_PATH'])) {
+            $_ENV['APP_BASE_PATH'] = '/wifi';
+            putenv('APP_BASE_PATH=/wifi');
+        }
+    }
 }
 
 // Ensure INVITEES NETWORK billing tables exist (idempotent)
