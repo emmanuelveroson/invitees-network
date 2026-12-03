@@ -118,10 +118,20 @@
       t.addEventListener("click", ()=>{
         tabs.forEach(x=>x.classList.remove("active"));
         t.classList.add("active");
+        syncRoleFields(t.dataset.role);
         document.dispatchEvent(new CustomEvent("dimaria-role-change", { detail:t.dataset.role }));
       });
     });
     if(!document.querySelector(".role-tab.active") && tabs[0]) tabs[0].classList.add("active");
+    syncRoleFields(activeRole());
+  }
+  function syncRoleFields(role){
+    document.querySelectorAll("[data-field='business']").forEach(el=>{
+      el.style.display = role === 'reseller' ? 'none' : '';
+    });
+    document.querySelectorAll("[data-field='invite']").forEach(el=>{
+      el.style.display = role === 'reseller' ? '' : 'none';
+    });
   }
   function activeRole(){
     const t = document.querySelector(".role-tab.active");
@@ -189,12 +199,18 @@
 
   function initSignupFields(){
     const bizField = document.querySelector("[data-field='business']");
-    if(!bizField) return;
-    document.addEventListener("dimaria-role-change", (e)=>{
-      bizField.style.display = e.detail === "bizowner" ? "" : "none";
-      const label = bizField.querySelector("label");
-      if(label) label.textContent = e.detail === "bizowner" ? "Jina la Biashara / Hotspot" : "Eneo unalouzia (mtaa/mji)";
-    });
+    const inviteField = document.querySelector("[data-field='invite']");
+    if(!bizField && !inviteField) return;
+    const apply = (role)=>{
+      if(bizField){
+        bizField.style.display = role === "bizowner" ? "" : "none";
+        const label = bizField.querySelector("label");
+        if(label) label.textContent = "Jina la Biashara / Hotspot";
+      }
+      if(inviteField) inviteField.style.display = role === "reseller" ? "" : "none";
+    };
+    document.addEventListener("dimaria-role-change", (e)=> apply(e.detail));
+    apply(activeRole());
   }
 
   function initOtpBoxes(){
@@ -322,6 +338,7 @@
             role,
             full_name: form.querySelector("[name='full_name']").value,
             business_name: (form.querySelector("[name='business_name']")||{}).value || "",
+            invite_code: (form.querySelector("[name='invite_code']")||{}).value || "",
             phone,
             email: (form.querySelector("[name='email']")||{}).value || "",
             password: pw.value,

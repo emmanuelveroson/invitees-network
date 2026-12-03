@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   name TEXT NOT NULL,
   slug TEXT NOT NULL UNIQUE,
   plan_code TEXT NOT NULL DEFAULT 'starter',
-  status TEXT NOT NULL DEFAULT 'trial',
+  status TEXT NOT NULL DEFAULT 'active',
   trial_ends_at TEXT NULL,
   customer_limit INTEGER NOT NULL DEFAULT 200,
   router_limit INTEGER NOT NULL DEFAULT 1,

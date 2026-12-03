@@ -115,19 +115,21 @@ final class AuthService
             if ($role === 'bizowner') {
                 $name = $businessName !== '' ? $businessName : ($fullName . ' Hotspot');
                 $slug = $this->uniqueSlug($name);
-                $trialDays = (int) env('TRIAL_DAYS', 7);
+                // No free trial — new INVITEES NETWORK tenants start active
                 $stmt = $this->db->prepare(
                     'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
                 );
-                $trialEnds = date('Y-m-d H:i:s', time() + ($trialDays * 86400));
-                $stmt->execute([$name, $slug, 'starter', 'trial', $trialEnds, 200, 1, 1, 2]);
+                $stmt->execute([$name, $slug, 'starter', 'active', null, 200, 1, 1, 2]);
                 $tenantId = (int) $this->db->lastInsertId();
+            } elseif ($role === 'reseller') {
+                // Auto-link reseller to invite tenant / default / first active tenant
+                $tenantId = $this->resolveResellerTenant($data);
             }
 
             $ins = $this->db->prepare(
-                'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash)
-                 VALUES (?, ?, ?, ?, ?, ?)'
+                'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash, commission_percent)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
             );
             $ins->execute([
                 $tenantId,
@@ -136,12 +138,24 @@ final class AuthService
                 $email,
                 $phone,
                 password_hash($password, PASSWORD_DEFAULT),
+                (float) ($data['commission_percent'] ?? env('DEFAULT_SELLER_COMMISSION', 10)),
             ]);
             $userId = (int) $this->db->lastInsertId();
 
             if ($role === 'bizowner' && $tenantId) {
                 $this->seedDefaultPackages($tenantId);
                 $this->seedDefaultGateways($tenantId);
+            }
+            if ($role === 'reseller' && $tenantId) {
+                try {
+                    (new \DiMaria\Services\CommissionService($this->db))->linkSeller(
+                        $tenantId,
+                        $userId,
+                        (float) ($data['commission_percent'] ?? env('DEFAULT_SELLER_COMMISSION', 10))
+                    );
+                } catch (\Throwable $e) {
+                    // link table may be created by migrator on next request
+                }
             }
 
             $code = $this->otp->issue($phone, 'signup', $userId);
@@ -296,6 +310,43 @@ final class AuthService
             return ltrim($phone, '+');
         }
         return $phone;
+    }
+
+    /** Resolve tenant for reseller signup (invite / slug / DEFAULT_TENANT_ID / first active). */
+    private function resolveResellerTenant(array $data): ?int
+    {
+        $invite = trim((string) ($data['invite_code'] ?? $data['tenant_slug'] ?? $data['tenant_id'] ?? ''));
+        if ($invite !== '') {
+            if (ctype_digit($invite)) {
+                $stmt = $this->db->prepare("SELECT id FROM tenants WHERE id = ? AND status = 'active' LIMIT 1");
+                $stmt->execute([(int) $invite]);
+                $id = $stmt->fetchColumn();
+                if ($id) {
+                    return (int) $id;
+                }
+            }
+            $stmt = $this->db->prepare("SELECT id FROM tenants WHERE slug = ? AND status IN ('active','trial') LIMIT 1");
+            $stmt->execute([strtolower($invite)]);
+            $id = $stmt->fetchColumn();
+            if ($id) {
+                return (int) $id;
+            }
+        }
+        $default = (int) env('DEFAULT_TENANT_ID', 0);
+        if ($default > 0) {
+            $stmt = $this->db->prepare('SELECT id FROM tenants WHERE id = ? LIMIT 1');
+            $stmt->execute([$default]);
+            if ($stmt->fetchColumn()) {
+                return $default;
+            }
+        }
+        // Auto-link when only one hotspot exists (solo operator)
+        $one = $this->db->query("SELECT id FROM tenants WHERE status = 'active' ORDER BY id ASC LIMIT 2")->fetchAll();
+        if (count($one) === 1) {
+            return (int) $one[0]['id'];
+        }
+        $first = $this->db->query("SELECT id FROM tenants WHERE status = 'active' ORDER BY id ASC LIMIT 1")->fetchColumn();
+        return $first ? (int) $first : null;
     }
 
     private function uniqueSlug(string $name): string

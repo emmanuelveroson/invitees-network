@@ -1,5 +1,4 @@
 # INVITEES NETWORK — Render Blueprint (HTTPS production)
-# Dashboard: https://dashboard.render.com/blueprints/new?repo=REPO_URL
 services:
   - type: web
     name: invitees-network
@@ -10,15 +9,14 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     domains:
-      - www.inviteescard.com
-      - inviteescard.com
+      - wifi.inviteescard.com
     envVars:
       - key: APP_NAME
         value: INVITEES NETWORK
       - key: APP_DEBUG
         value: "false"
       - key: APP_URL
-        value: https://www.inviteescard.com
+        value: https://wifi.inviteescard.com
       - key: DB_DRIVER
         value: sqlite
       - key: DB_DATABASE
@@ -29,12 +27,18 @@ services:
         value: INVITEES
       - key: RODSMS_SENDER_ID
         value: INVITEES
+      - key: TRIAL_DAYS
+        value: "0"
+      - key: DEFAULT_TENANT_ID
+        value: "1"
+      - key: DEFAULT_SELLER_COMMISSION
+        value: "10"
       - key: SNIPPE_API_VERSION
         value: "2026-01-25"
       - key: SNIPPE_BASE_URL
         value: https://api.snippe.sh
       - key: SNIPPE_WEBHOOK_URL
-        value: https://www.inviteescard.com/api/webhooks/snippe
+        value: https://wifi.inviteescard.com/api/webhooks/snippe
       - key: MAIL_FROM_NAME
         value: INVITEES NETWORK
       - key: MAIL_FROM
@@ -49,6 +53,8 @@ services:
         sync: false
       - key: MIKROTIK_PASS
         sync: false
+      - key: MIKROTIK_PORT
+        value: "8728"
       - key: MIKROTIK_TENANT_ID
         value: "1"
       - key: RODSMS_API_KEY
@@ -77,6 +83,8 @@ services:
         value: storage/data/invitees.sqlite
       - key: APP_DEBUG
         value: "false"
+      - key: APP_URL
+        value: https://wifi.inviteescard.com
       - key: MIKROTIK_HOST
         sync: false
       - key: MIKROTIK_USER

@@ -45,7 +45,7 @@ $pdo->prepare(
     'mlimani-wifi',
     'business',
     'active',
-    date('Y-m-d H:i:s', time() + 30 * 86400),
+    null,
     400, 10, 10, 10, 150000,
 ]);
 $tenantId = (int) $pdo->lastInsertId();

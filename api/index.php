@@ -497,7 +497,7 @@ try {
             if ($password !== (string) ($data['password_confirmation'] ?? $password)) {
                 Response::error('Passwords do not match', 422);
             }
-            // Partner applicants register as resellers (field sellers / referral partners)
+            // Partner applicants register as resellers and auto-link to default/first tenant
             $result = $auth->register([
                 'role' => 'reseller',
                 'full_name' => $name,
@@ -505,6 +505,7 @@ try {
                 'phone' => $phone,
                 'password' => $password,
                 'business_name' => 'Partner',
+                'invite_code' => (string) ($data['invite_code'] ?? $data['tenant_slug'] ?? ''),
             ]);
             (new LeadService())->create('partner', $data + ['user_id' => $result['user_id'] ?? null]);
             (new MailService())->send(
