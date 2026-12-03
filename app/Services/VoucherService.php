@@ -16,7 +16,7 @@ final class VoucherService
         $this->db = $db ?: Database::pdo();
     }
 
-    public function generate(int $tenantId, int $packageId, int $qty, ?int $soldBy = null): array
+    public function generate(int $tenantId, int $packageId, int $qty, ?int $soldBy = null, ?string $batchCode = null): array
     {
         if ($qty < 1 || $qty > 500) {
             throw new RuntimeException('Quantity must be between 1 and 500.');
@@ -28,39 +28,93 @@ final class VoucherService
             throw new RuntimeException('Package not found for this tenant.');
         }
 
+        $batch = $batchCode ?: ('B' . strtoupper(bin2hex(random_bytes(3))));
         $codes = [];
         $ins = $this->db->prepare(
-            'INSERT INTO vouchers (tenant_id, package_id, code, status, sold_by) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO vouchers (tenant_id, package_id, code, status, sold_by, batch_code) VALUES (?, ?, ?, ?, ?, ?)'
         );
         $this->db->beginTransaction();
         try {
             for ($i = 0; $i < $qty; $i++) {
                 $code = $this->uniqueCode();
-                $ins->execute([$tenantId, $packageId, $code, 'available', $soldBy]);
+                $ins->execute([$tenantId, $packageId, $code, 'available', $soldBy, $batch]);
                 $codes[] = $code;
+            }
+            try {
+                $this->db->prepare(
+                    'INSERT INTO voucher_batches (tenant_id, batch_code, package_id, quantity, created_by) VALUES (?,?,?,?,?)'
+                )->execute([$tenantId, $batch, $packageId, $qty, $soldBy]);
+            } catch (\Throwable $e) {
+                // table may not exist yet on very old DBs mid-migrate
             }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
-        return $codes;
+        return ['codes' => $codes, 'batch' => $batch];
     }
 
-    public function list(int $tenantId, int $limit = 100): array
+    public function list(int $tenantId, int $limit = 100, ?string $status = null, ?string $batch = null): array
     {
-        $stmt = $this->db->prepare(
-            'SELECT v.*, p.name AS package_name, p.price_tzs
+        $sql = 'SELECT v.*, p.name AS package_name, p.price_tzs, p.duration_minutes
              FROM vouchers v
              JOIN packages p ON p.id = v.package_id
-             WHERE v.tenant_id = ?
-             ORDER BY v.id DESC
-             LIMIT ?'
-        );
-        $stmt->bindValue(1, $tenantId, PDO::PARAM_INT);
-        $stmt->bindValue(2, $limit, PDO::PARAM_INT);
-        $stmt->execute();
+             WHERE v.tenant_id = ?';
+        $params = [$tenantId];
+        if ($status) {
+            $sql .= ' AND v.status = ?';
+            $params[] = $status;
+        }
+        if ($batch) {
+            $sql .= ' AND v.batch_code = ?';
+            $params[] = $batch;
+        }
+        $sql .= ' ORDER BY v.id DESC LIMIT ' . max(1, min(500, $limit));
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
         return $stmt->fetchAll();
+    }
+
+    public function batches(int $tenantId): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT b.*, p.name AS package_name FROM voucher_batches b
+                 JOIN packages p ON p.id = b.package_id
+                 WHERE b.tenant_id = ? ORDER BY b.id DESC LIMIT 60'
+            );
+            $stmt->execute([$tenantId]);
+            return $stmt->fetchAll();
+        } catch (\Throwable $e) {
+            $stmt = $this->db->prepare(
+                'SELECT batch_code, package_id, COUNT(*) AS quantity, MAX(created_at) AS created_at
+                 FROM vouchers WHERE tenant_id = ? AND batch_code IS NOT NULL
+                 GROUP BY batch_code, package_id ORDER BY created_at DESC LIMIT 60'
+            );
+            $stmt->execute([$tenantId]);
+            return $stmt->fetchAll();
+        }
+    }
+
+    public function setStatus(int $tenantId, int $id, string $to): void
+    {
+        $allowed = ['blocked', 'cancelled', 'available'];
+        if (!in_array($to, $allowed, true)) {
+            throw new RuntimeException('Invalid status.');
+        }
+        $this->db->prepare('UPDATE vouchers SET status = ? WHERE id = ? AND tenant_id = ?')->execute([$to, $id, $tenantId]);
+    }
+
+    public function printPayload(int $tenantId, string $batch): array
+    {
+        $rows = $this->list($tenantId, 500, null, $batch);
+        return [
+            'brand' => 'INVITEES NETWORK',
+            'batch' => $batch,
+            'vouchers' => $rows,
+            'print_url' => rtrim((string) env('APP_URL', ''), '/') . '/pages/voucher-print.html?batch=' . urlencode($batch) . '&tenant_id=' . $tenantId,
+        ];
     }
 
     public function redeem(string $code, ?string $device = null, ?int $tenantId = null): array

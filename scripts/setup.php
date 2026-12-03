@@ -33,6 +33,7 @@ if (!is_file($schemaFile)) {
 }
 
 $pdo = Database::pdo();
+\DiMaria\Services\SchemaMigrator::run($pdo);
 $sql = file_get_contents($schemaFile);
 if ($sql === false) {
     fwrite(STDERR, "Unable to read schema.\n");

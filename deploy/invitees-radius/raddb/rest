@@ -1,0 +1,35 @@
+# rlm_rest: every Access-Request and Accounting-Request is forwarded over HTTPS to
+# index.php on your shared hosting. The PHP app is the single source of truth.
+rest {
+	tls {
+		check_cert = yes
+		check_cert_cn = yes
+	}
+	connect_uri = "$ENV{SKY_SITE_URL}/index.php"
+	connect_timeout = 4.0
+
+	authorize {
+		uri = "${..connect_uri}?radius=authorize&key=$ENV{SKY_RADIUS_API_KEY}"
+		method = 'post'
+		body = 'json'
+		tls = ${..tls}
+		timeout = 8.0
+	}
+	accounting {
+		uri = "${..connect_uri}?radius=accounting&key=$ENV{SKY_RADIUS_API_KEY}"
+		method = 'post'
+		body = 'json'
+		tls = ${..tls}
+		timeout = 8.0
+	}
+	pool {
+		start = 0
+		min = 0
+		max = 16
+		spare = 2
+		uses = 0
+		retry_delay = 5
+		lifetime = 0
+		idle_timeout = 60
+	}
+}

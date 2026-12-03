@@ -75,21 +75,41 @@ final class PaymentService
                     'raw' => $result['raw'] ?? null,
                     'push' => $result['push'] ?? null,
                 ];
-                $ins = $this->db->prepare(
-                    'INSERT INTO payments (tenant_id, package_id, gateway, amount_tzs, status, external_ref, phone, meta_json, paid_at)
-                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-                );
-                $ins->execute([
-                    $tenantId,
-                    $payload['package_id'] ?? null,
-                    $gateway->code(),
-                    (int) ($payload['amount_tzs'] ?? 0),
-                    $status,
-                    $result['reference'] ?? null,
-                    $payload['phone'] ?? null,
-                    json_encode($meta),
-                    $status === 'paid' ? date('Y-m-d H:i:s') : null,
-                ]);
+                $soldBy = isset($payload['sold_by']) ? (int) $payload['sold_by'] : null;
+                try {
+                    $ins = $this->db->prepare(
+                        'INSERT INTO payments (tenant_id, package_id, gateway, amount_tzs, status, external_ref, phone, meta_json, paid_at, sold_by)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    );
+                    $ins->execute([
+                        $tenantId,
+                        $payload['package_id'] ?? null,
+                        $gateway->code(),
+                        (int) ($payload['amount_tzs'] ?? 0),
+                        $status,
+                        $result['reference'] ?? null,
+                        $payload['phone'] ?? null,
+                        json_encode($meta),
+                        $status === 'paid' ? date('Y-m-d H:i:s') : null,
+                        $soldBy,
+                    ]);
+                } catch (\Throwable $e) {
+                    $ins = $this->db->prepare(
+                        'INSERT INTO payments (tenant_id, package_id, gateway, amount_tzs, status, external_ref, phone, meta_json, paid_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                    );
+                    $ins->execute([
+                        $tenantId,
+                        $payload['package_id'] ?? null,
+                        $gateway->code(),
+                        (int) ($payload['amount_tzs'] ?? 0),
+                        $status,
+                        $result['reference'] ?? null,
+                        $payload['phone'] ?? null,
+                        json_encode($meta),
+                        $status === 'paid' ? date('Y-m-d H:i:s') : null,
+                    ]);
+                }
                 return [
                     'payment_id' => (int) $this->db->lastInsertId(),
                     'gateway' => $gateway->code(),
@@ -221,21 +241,32 @@ final class PaymentService
         $code = null;
 
         $duration = 60;
+        $soldBy = isset($payment['sold_by']) ? (int) $payment['sold_by'] : null;
         if ($packageId > 0) {
             $pkg = $this->db->prepare('SELECT duration_minutes FROM packages WHERE id = ? AND tenant_id = ?');
             $pkg->execute([$packageId, $tenantId]);
             $duration = (int) ($pkg->fetchColumn() ?: 60);
-            $codes = (new VoucherService($this->db))->generate($tenantId, $packageId, 1, null);
-            $code = $codes[0] ?? null;
+            $gen = (new VoucherService($this->db))->generate($tenantId, $packageId, 1, $soldBy ?: null);
+            $code = is_array($gen) ? (($gen['codes'][0] ?? null)) : null;
         }
 
         if ($amount > 0) {
             (new WalletService($this->db))->credit(
                 $tenantId,
                 $amount,
-                'sale',
+                'credit',
                 'Snippe payment ' . ($payment['external_ref'] ?? ('#' . $paymentId))
             );
+            try {
+                (new CommissionService($this->db))->accrueOnSale(
+                    $tenantId,
+                    $amount,
+                    $soldBy ?: null,
+                    (string) ($payment['external_ref'] ?? ('#' . $paymentId))
+                );
+            } catch (\Throwable $e) {
+                // commission optional if tables mid-migrate
+            }
         }
 
         $grant = null;
@@ -254,15 +285,78 @@ final class PaymentService
                 ->execute([json_encode($meta), $paymentId]);
 
             $phone = (string) ($payment['phone'] ?? '');
-            if ($phone !== '') {
-                (new SmsService())->send(
-                    $phone,
-                    "INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {$code}"
-                );
+            $settings = (new PortalSettingsService($this->db))->get($tenantId);
+            if ($phone !== '' && !empty($settings['sms_auto'])) {
+                $tpl = (string) ($settings['sms_template'] ?? 'INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {code}');
+                $msg = str_replace(['{code}', '{brand}'], [$code, 'INVITEES NETWORK'], $tpl);
+                (new SmsService())->send($phone, $msg);
             }
         }
 
         return ['voucher_code' => $code, 'mikrotik' => $grant];
+    }
+
+    public function listOrders(int $tenantId, ?string $status = null, int $limit = 100): array
+    {
+        $sql = 'SELECT * FROM payments WHERE tenant_id = ?';
+        $params = [$tenantId];
+        if ($status && $status !== 'all') {
+            if ($status === 'attention') {
+                $sql .= " AND status IN ('pending','failed')";
+            } else {
+                $sql .= ' AND status = ?';
+                $params[] = $status;
+            }
+        }
+        $sql .= ' ORDER BY id DESC LIMIT ' . max(1, min(500, $limit));
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    public function manageOrder(int $tenantId, int $id, string $op, array $extra = []): array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM payments WHERE id = ? AND tenant_id = ?');
+        $stmt->execute([$id, $tenantId]);
+        $pay = $stmt->fetch();
+        if (!$pay) {
+            throw new RuntimeException('Order not found.');
+        }
+        return match ($op) {
+            'recheck' => $this->syncReference((string) ($pay['external_ref'] ?? '')),
+            'fail' => $this->setOrderStatus($id, 'failed'),
+            'cancel' => $this->setOrderStatus($id, 'cancelled'),
+            'confirm' => $this->forcePaid($id),
+            'note' => $this->setOrderNote($id, (string) ($extra['note'] ?? '')),
+            'set_status' => $this->setOrderStatus($id, (string) ($extra['to'] ?? 'pending')),
+            default => throw new RuntimeException('Unknown op'),
+        };
+    }
+
+    private function setOrderStatus(int $id, string $status): array
+    {
+        $this->db->prepare('UPDATE payments SET status = ? WHERE id = ?')->execute([$status, $id]);
+        return ['payment_id' => $id, 'status' => $status];
+    }
+
+    private function setOrderNote(int $id, string $note): array
+    {
+        try {
+            $this->db->prepare('UPDATE payments SET note = ? WHERE id = ?')->execute([$note, $id]);
+        } catch (\Throwable $e) {
+            $stmt = $this->db->prepare('SELECT meta_json FROM payments WHERE id = ?');
+            $stmt->execute([$id]);
+            $meta = json_decode((string) ($stmt->fetchColumn() ?: '{}'), true) ?: [];
+            $meta['note'] = $note;
+            $this->db->prepare('UPDATE payments SET meta_json = ? WHERE id = ?')->execute([json_encode($meta), $id]);
+        }
+        return ['payment_id' => $id, 'note' => $note];
+    }
+
+    private function forcePaid(int $id): array
+    {
+        $this->db->prepare("UPDATE payments SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([$id]);
+        return $this->fulfillPaidPayment($id) + ['payment_id' => $id, 'status' => 'paid'];
     }
 
     private function orderedEnabled(int $tenantId): array

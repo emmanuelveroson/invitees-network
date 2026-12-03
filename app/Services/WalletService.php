@@ -104,6 +104,14 @@ final class WalletService
 
     public function credit(int $tenantId, float $amount, string $type = 'credit', string $note = '', ?int $userId = null): void
     {
+        // Normalize legacy 'sale' → credit for MySQL ENUM safety
+        if ($type === 'sale') {
+            $type = 'credit';
+        }
+        if (!in_array($type, ['credit', 'debit', 'withdraw', 'fee', 'commission'], true)) {
+            $type = 'credit';
+        }
+
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare('SELECT wallet_balance FROM tenants WHERE id = ?');
@@ -112,7 +120,27 @@ final class WalletService
             if (!$row) {
                 throw new RuntimeException('Tenant not found.');
             }
-            $newBalance = round((float) $row['wallet_balance'] + $amount, 2);
+            $delta = $amount;
+            if ($type === 'commission' && $amount < 0) {
+                $type = 'debit';
+                $delta = abs($amount);
+                $newBalance = round((float) $row['wallet_balance'] - $delta, 2);
+                if ($newBalance < 0) {
+                    $newBalance = 0.0;
+                }
+                $storeAmount = $delta;
+                $net = -$delta;
+            } elseif ($amount < 0) {
+                $type = 'debit';
+                $delta = abs($amount);
+                $newBalance = round((float) $row['wallet_balance'] - $delta, 2);
+                $storeAmount = $delta;
+                $net = -$delta;
+            } else {
+                $newBalance = round((float) $row['wallet_balance'] + $amount, 2);
+                $storeAmount = $amount;
+                $net = $amount;
+            }
             $this->db->prepare('UPDATE tenants SET wallet_balance = ? WHERE id = ?')->execute([$newBalance, $tenantId]);
             $this->db->prepare(
                 'INSERT INTO wallet_transactions
@@ -121,8 +149,8 @@ final class WalletService
             )->execute([
                 $tenantId,
                 $type,
-                $amount,
-                $amount,
+                $storeAmount,
+                $net,
                 $newBalance,
                 strtoupper($type) . '-' . bin2hex(random_bytes(3)),
                 $note,

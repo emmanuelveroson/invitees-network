@@ -18,3 +18,7 @@ usage.json
 craft.json
 build-activity.log
 *.log
+
+# Legacy reference dump (not deployed)
+WIFI BILLING SYSTEM 2026/
+

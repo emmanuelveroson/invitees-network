@@ -92,17 +92,32 @@
         grid.innerHTML = '<div class="empty-state"><h3>Hakuna gateways</h3><p>Gateways zitaonekana baada ya setup/seed.</p></div>';
         return;
       }
-      grid.innerHTML = gws.map(g=>`
+      grid.innerHTML = gws.map((g,idx)=>`
         <div class="card hover-pop">
           <div class="card-head"><h3>${g.code}</h3>
             ${g.is_primary==1||g.is_primary===true?'<span class="badge ok">Primary</span>':''}
-            <span class="badge ${g.is_enabled==1||g.is_enabled===true?'ok':'warn'}">${g.is_enabled==1||g.is_enabled===true?'Enabled':'Off'}</span>
           </div>
-          <div class="muted" style="font-size:12px;">Fallback order: ${g.fallback_order ?? '—'}</div>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;">
+            <input type="checkbox" data-code="${g.code}" data-field="enabled" ${g.is_enabled==1||g.is_enabled===true?'checked':''}> Enabled
+          </label>
+          <label style="display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;margin-top:6px;">
+            <input type="radio" name="primary" data-code="${g.code}" ${g.is_primary==1||g.is_primary===true?'checked':''}> Primary
+          </label>
+          <div class="field" style="margin-top:8px;"><label>Fallback #</label>
+            <input class="input" type="number" data-code="${g.code}" data-field="order" value="${g.fallback_order??idx}">
+          </div>
         </div>`).join('');
-      document.getElementById('fallbackList').innerHTML = gws.filter(g=>g.is_enabled==1||g.is_enabled===true).map((g,i)=>`
-        <div class="list-row"><div class="rank">${i+1}</div><div class="name">${g.code}${g.is_primary==1?' (Msingi)':''}</div>
-        <div class="val badge info">#${g.fallback_order}</div></div>`).join('') || '<div class="hint">None enabled</div>';
+      document.getElementById('fallbackList').innerHTML = '<button class="btn btn-primary btn-sm" id="saveGw" type="button">Save gateway settings</button>';
+      document.getElementById('saveGw').onclick = async ()=>{
+        const payload = gws.map((g,idx)=>{
+          const en = grid.querySelector(`input[data-code="${g.code}"][data-field="enabled"]`);
+          const ord = grid.querySelector(`input[data-code="${g.code}"][data-field="order"]`);
+          const prim = grid.querySelector(`input[name="primary"][data-code="${g.code}"]`);
+          return { code: g.code, is_enabled: !!(en&&en.checked), is_primary: !!(prim&&prim.checked), fallback_order: Number(ord&&ord.value)||idx };
+        });
+        await dimariaApi.post('/payments/gateways', { gateways: payload });
+        location.reload();
+      };
     }catch(e){
       document.getElementById('gwGrid').innerHTML = '<div class="hint" style="color:var(--danger)">'+(e.message||'Error')+'</div>';
     }

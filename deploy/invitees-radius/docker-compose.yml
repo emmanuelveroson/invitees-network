@@ -1,0 +1,12 @@
+services:
+  radius:
+    build: .
+    container_name: skytanza-radius
+    restart: unless-stopped
+    # host networking: receives RADIUS on the LAN IP and can reach the controller for disconnects.
+    # (On Docker Desktop for Windows/Mac, remove this line and use the "ports" block instead.)
+    network_mode: host
+    # ports:
+    #   - "1812:1812/udp"
+    #   - "1813:1813/udp"
+    env_file: .env

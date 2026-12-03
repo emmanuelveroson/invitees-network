@@ -163,8 +163,10 @@
       try{
         const res = await dimariaApi.post('/vouchers/generate', { package_id: selectedPkg, qty });
         const codes = res.codes || [];
-        document.getElementById('newCodes').innerHTML = codes.map(c=>`<div class="mono" style="padding:4px 0">${c}</div>`).join('') || 'None';
-        msg.textContent = codes.length + ' vouchers generated.';
+        const batch = res.batch || '';
+        const print = batch ? `<a class="btn btn-ghost btn-sm" href="voucher-print.html?batch=${encodeURIComponent(batch)}" target="_blank">Print / QR batch ${batch}</a>` : '';
+        document.getElementById('newCodes').innerHTML = print + codes.map(c=>`<div class="mono" style="padding:4px 0">${c}</div>`).join('') || 'None';
+        msg.textContent = codes.length + ' vouchers generated' + (batch ? (' · batch ' + batch) : '');
         msg.style.color = 'var(--success)';
         await inviteesLoadDashboard();
         await loadVouchers();

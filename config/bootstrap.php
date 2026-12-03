@@ -48,3 +48,10 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
         'use_strict_mode' => true,
     ]);
 }
+
+// Ensure INVITEES NETWORK billing tables exist (idempotent)
+try {
+    \DiMaria\Services\SchemaMigrator::run();
+} catch (\Throwable $e) {
+    // DB may not be ready on first boot; setup.php will create schema
+}

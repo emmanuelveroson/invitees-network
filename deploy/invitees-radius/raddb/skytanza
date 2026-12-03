@@ -1,0 +1,53 @@
+# Virtual server for Omada "External RADIUS Server" portal authentication.
+server skytanza {
+	listen {
+		type = auth
+		ipaddr = *
+		port = 1812
+	}
+	listen {
+		type = acct
+		ipaddr = *
+		port = 1813
+	}
+
+	authorize {
+		filter_username
+		preprocess
+		# Ask the web app: returns Cleartext-Password + Session-Timeout + WISPr bandwidth,
+		# or control:Auth-Type := Reject with a Reply-Message.
+		rest
+		if (fail || notfound || invalid || reject) {
+			reject
+		}
+		if (&control:Auth-Type == Reject) {
+			reject
+		}
+		chap
+		pap
+	}
+
+	authenticate {
+		Auth-Type PAP {
+			pap
+		}
+		Auth-Type CHAP {
+			chap
+		}
+	}
+
+	preacct {
+		preprocess
+		acct_unique
+	}
+
+	accounting {
+		rest
+	}
+
+	post-auth {
+		Post-Auth-Type REJECT {
+			attr_filter.access_reject
+		}
+	}
+}

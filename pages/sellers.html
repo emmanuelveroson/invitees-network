@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sellers — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><i data-lucide="wifi"></i></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
+    <a class="nav-home-link" href="/">Home</a>
+    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item active" href="sellers.html"><i data-lucide="handshake"></i>Sellers</a>
+    <a class="nav-item" href="orders.html"><i data-lucide="receipt"></i>Orders</a>
+    <a class="nav-item" href="portal-settings.html"><i data-lucide="settings"></i>Portal settings</a>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>Seller marketplace</h1><div class="sub">Link resellers, commission %, lock / unlock · INVITEES NETWORK</div></div>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:16px;padding:16px;">
+        <h3 class="section-title">Link seller</h3>
+        <div class="grid g-3">
+          <input class="input" id="sellerPhone" placeholder="Seller phone or email">
+          <input class="input" id="sellerPct" type="number" value="10" placeholder="%">
+          <button class="btn btn-primary" id="linkBtn" type="button">Link to my hotspot</button>
+        </div>
+        <p class="muted" style="margin-top:8px;font-size:12px;">Seller must already be registered as Reseller / Partner.</p>
+      </div>
+      <div class="card"><div class="table-wrap">
+        <table class="table" id="sellTable"><thead><tr><th>Name</th><th>Phone</th><th>%</th><th>Balance</th><th>Lock</th><th></th></tr></thead><tbody></tbody></table>
+      </div></div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+dimariaGuard(['bizowner','manager','superadmin']);
+async function load(){
+  const res = await dimariaApi.get('/sellers');
+  const tb = document.querySelector('#sellTable tbody');
+  tb.innerHTML = (res.sellers||[]).map(s => `<tr>
+    <td>${s.full_name}</td><td>${s.phone||s.email||''}</td>
+    <td>${s.link_percent??s.commission_percent}%</td>
+    <td>TZS ${Number(s.seller_balance||0).toLocaleString()}</td>
+    <td>${s.is_locked==1?'LOCKED':'OK'}</td>
+    <td>
+      <button class="btn btn-ghost btn-sm" data-lock="${s.id}">Lock</button>
+      <button class="btn btn-ghost btn-sm" data-unlock="${s.id}">Unlock</button>
+    </td></tr>`).join('') || '<tr><td colspan="6">No sellers linked yet</td></tr>';
+  tb.querySelectorAll('[data-lock]').forEach(b => b.onclick = async ()=>{
+    await dimariaApi.post('/sellers/lock',{seller_id:Number(b.dataset.lock), reason:'Unpaid commission'}); load();
+  });
+  tb.querySelectorAll('[data-unlock]').forEach(b => b.onclick = async ()=>{
+    await dimariaApi.post('/sellers/unlock',{seller_id:Number(b.dataset.unlock)}); load();
+  });
+}
+linkBtn.onclick = async ()=>{
+  await dimariaApi.post('/sellers/link',{phone:sellerPhone.value.trim(), commission_percent:Number(sellerPct.value||10)});
+  load();
+};
+load().catch(e => alert(e.message));
+</script>
+</body>
+</html>

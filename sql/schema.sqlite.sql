@@ -218,3 +218,82 @@ CREATE TABLE IF NOT EXISTS agent_installs (
   FOREIGN KEY (agent_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
 );
+
+-- INVITEES NETWORK billing extensions (also applied by SchemaMigrator)
+CREATE TABLE IF NOT EXISTS portal_settings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL UNIQUE,
+  brand_name TEXT NOT NULL DEFAULT 'INVITEES NETWORK',
+  announce TEXT NULL,
+  care_phone TEXT NULL,
+  sms_auto INTEGER NOT NULL DEFAULT 1,
+  sms_template TEXT NULL,
+  portal_banner TEXT NULL,
+  map_public INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS session_adjustments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  voucher_id INTEGER NULL,
+  customer_id INTEGER NULL,
+  minutes INTEGER NOT NULL,
+  reason TEXT NULL,
+  created_by INTEGER NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS blocked_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  mac TEXT NOT NULL,
+  reason TEXT NULL,
+  created_by INTEGER NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS commission_invoices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  seller_id INTEGER NOT NULL,
+  tenant_id INTEGER NOT NULL,
+  amount_tzs REAL NOT NULL DEFAULT 0,
+  percent REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'unpaid',
+  period_label TEXT NULL,
+  note TEXT NULL,
+  paid_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS voucher_batches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER NOT NULL,
+  batch_code TEXT NOT NULL,
+  package_id INTEGER NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 0,
+  created_by INTEGER NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  device_name TEXT NULL,
+  platform TEXT NULL,
+  last_used_at TEXT NULL,
+  expires_at TEXT NULL,
+  revoked_at TEXT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS seller_tenant_links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  seller_id INTEGER NOT NULL,
+  tenant_id INTEGER NOT NULL,
+  commission_percent REAL NOT NULL DEFAULT 10,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (seller_id, tenant_id)
+);

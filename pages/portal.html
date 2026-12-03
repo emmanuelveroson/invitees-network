@@ -32,11 +32,13 @@
 
   <div class="portal-wrap">
     <div class="portal-top">
-      <div class="portal-brand"><i data-lucide="wifi"></i> INVITEES Wi-Fi</div>
+      <div class="portal-brand" id="portalBrand"><i data-lucide="wifi"></i> INVITEES Wi-Fi</div>
+      <a id="careLink" href="#" style="display:none;font-size:12px;font-weight:700;color:var(--accent);"></a>
     </div>
+    <div id="announceBar" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(245,114,0,.12);font-size:12.5px;font-weight:700;"></div>
 
     <div class="portal-hero" style="background:var(--accent-grad); box-shadow:var(--shadow-pop);">
-      <h1>Karibu INVITEES Wi-Fi</h1>
+      <h1 id="portalHeroTitle">Karibu INVITEES Wi-Fi</h1>
       <p>Lipia na unganishwa papo hapo, au tumia voucher</p>
       <div class="trust-row">
         <div class="trust-item"><i data-lucide="shield-check"></i> Salama</div>
@@ -105,6 +107,28 @@ document.addEventListener('DOMContentLoaded', ()=>{
   const payBtn = document.getElementById('payBtn');
   const tenantId = Number(new URLSearchParams(location.search).get('tenant_id') || 1);
   let selectedPkg = null;
+
+  async function loadPortalSettings(){
+    try{
+      const res = await dimariaApi.get('/portal/settings?tenant_id=' + tenantId);
+      const s = res.settings || {};
+      const brand = s.brand_name || 'INVITEES NETWORK';
+      document.getElementById('portalBrand').innerHTML = '<i data-lucide="wifi"></i> ' + brand;
+      document.getElementById('portalHeroTitle').textContent = 'Karibu ' + brand;
+      if(s.announce){
+        const bar = document.getElementById('announceBar');
+        bar.style.display = 'block';
+        bar.textContent = s.announce;
+      }
+      if(s.care_phone){
+        const a = document.getElementById('careLink');
+        a.style.display = '';
+        a.href = 'tel:' + s.care_phone;
+        a.textContent = 'Huduma: ' + s.care_phone;
+      }
+      lucide.createIcons();
+    }catch(_e){ /* optional */ }
+  }
 
   tabBuy.addEventListener('click', ()=>{
     tabBuy.classList.add('active'); tabRedeem.classList.remove('active');
@@ -231,6 +255,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     }
   });
 
+  loadPortalSettings();
   loadDefaultPackage();
 });
 </script>

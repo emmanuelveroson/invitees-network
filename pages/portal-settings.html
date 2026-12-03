@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal settings — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><i data-lucide="wifi"></i></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
+    <a class="nav-home-link" href="/">Home</a>
+    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="packages-manage.html"><i data-lucide="boxes"></i>Packages</a>
+    <a class="nav-item active" href="portal-settings.html"><i data-lucide="settings"></i>Portal settings</a>
+    <a class="nav-item" href="portal.html"><i data-lucide="monitor-smartphone"></i>Open portal</a>
+  </aside>
+  <main class="main">
+    <div class="topbar"><div><h1>Captive portal</h1><div class="sub">Banner, care phone, SMS after pay · INVITEES NETWORK</div></div></div>
+    <div class="content">
+      <div class="card" style="padding:20px;max-width:560px;">
+        <div class="field"><label>Brand name</label><input class="input" id="brand_name"></div>
+        <div class="field"><label>Announce (portal banner)</label><textarea class="input" id="announce" rows="2"></textarea></div>
+        <div class="field"><label>Care phone</label><input class="input" id="care_phone" placeholder="07XXXXXXXX"></div>
+        <div class="field"><label><input type="checkbox" id="sms_auto"> Auto-SMS voucher after payment</label></div>
+        <div class="field"><label>SMS template</label><textarea class="input" id="sms_template" rows="2"></textarea>
+          <div class="muted" style="font-size:11px;">{code} = voucher · {brand} = INVITEES NETWORK</div>
+        </div>
+        <button class="btn btn-primary" id="saveBtn" type="button">Save</button>
+        <p id="msg" style="margin-top:10px;font-weight:700;"></p>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script>
+dimariaGuard(['bizowner','manager','superadmin']);
+async function load(){
+  const res = await dimariaApi.get('/portal/settings');
+  const s = res.settings||{};
+  brand_name.value = s.brand_name||'INVITEES NETWORK';
+  announce.value = s.announce||'';
+  care_phone.value = s.care_phone||'';
+  sms_auto.checked = Number(s.sms_auto)===1;
+  sms_template.value = s.sms_template||'INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {code}';
+}
+saveBtn.onclick = async ()=>{
+  await dimariaApi.post('/portal/settings',{
+    brand_name: brand_name.value,
+    announce: announce.value,
+    care_phone: care_phone.value,
+    sms_auto: sms_auto.checked,
+    sms_template: sms_template.value,
+  });
+  msg.textContent = 'Saved';
+  msg.style.color = 'var(--success)';
+};
+load().catch(e => { msg.textContent = e.message; msg.style.color='var(--danger)'; });
+</script>
+</body>
+</html>

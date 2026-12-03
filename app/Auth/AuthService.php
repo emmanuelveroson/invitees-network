@@ -65,6 +65,9 @@ final class AuthService
         if (!(int) $user['is_active']) {
             throw new RuntimeException('Account is inactive.');
         }
+        if (!empty($user['is_locked'])) {
+            throw new RuntimeException('Account locked: ' . ((string) ($user['lock_reason'] ?? 'Pay outstanding commission.')));
+        }
 
         $role = (string) $user['role'];
         if ($role === 'installer') {

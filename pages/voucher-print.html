@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Print vouchers — INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+  body{font-family:Sora,sans-serif;background:#f4f6fb;margin:0;padding:20px;color:#001564;}
+  h1{margin:0 0 8px;}
+  .meta{color:#64748b;font-size:13px;margin-bottom:18px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
+  .card{background:#fff;border:2px solid #001564;border-radius:14px;padding:14px;page-break-inside:avoid;}
+  .brand{font-size:11px;font-weight:800;letter-spacing:.04em;color:#F57200;}
+  .code{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;margin:10px 0 6px;}
+  .pkg{font-size:12px;font-weight:700;}
+  .qr{width:88px;height:88px;margin-top:8px;}
+  @media print{.no-print{display:none;} body{background:#fff;padding:0;}}
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:16px;">
+  <button onclick="window.print()">Print</button>
+  <span id="status">Loading…</span>
+</div>
+<h1>INVITEES NETWORK</h1>
+<div class="meta" id="meta"></div>
+<div class="grid" id="grid"></div>
+<script src="../assets/js/api.js"></script>
+<script>
+(async ()=>{
+  const q = new URLSearchParams(location.search);
+  const batch = q.get('batch')||'';
+  const tenant_id = q.get('tenant_id')||'';
+  try{
+    const res = await dimariaApi.get('/vouchers/print?batch='+encodeURIComponent(batch)+(tenant_id?'&tenant_id='+tenant_id:''));
+    const d = res.data||{};
+    meta.textContent = 'Batch '+ (d.batch||batch) + ' · ' + (d.vouchers||[]).length + ' cards';
+    grid.innerHTML = (d.vouchers||[]).map(v => {
+      const url = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data='+encodeURIComponent(v.code);
+      return `<div class="card"><div class="brand">INVITEES NETWORK Wi‑Fi</div>
+        <div class="code">${v.code}</div>
+        <div class="pkg">${v.package_name||''} · TZS ${v.price_tzs||''}</div>
+        <img class="qr" src="${url}" alt="QR">
+      </div>`;
+    }).join('');
+    status.textContent = 'Ready';
+  }catch(e){ status.textContent = e.message; }
+})();
+</script>
+</body>
+</html>

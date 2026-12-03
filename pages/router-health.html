@@ -88,6 +88,8 @@
         </div>
         <div class="muted" style="font-size:11px;margin-bottom:10px;">Last seen: ${r.last_seen_at||'—'}</div>
         <button class="btn btn-ghost btn-sm" data-prov="${r.id}"><i data-lucide="shield" style="width:13px;height:13px"></i> Provision portal</button>
+        <button class="btn btn-ghost btn-sm" data-health="${r.id}"><i data-lucide="heart-pulse" style="width:13px;height:13px"></i> Health chain</button>
+        <button class="btn btn-ghost btn-sm" data-setup="${r.id}"><i data-lucide="scroll-text" style="width:13px;height:13px"></i> Setup sheet</button>
       </div>`;
     }).join('');
     if(window.lucide) lucide.createIcons();
@@ -99,6 +101,24 @@
           alert((r.data && r.data.message) || r.message || 'Done');
         }catch(e){ alert(e.message||'Failed'); }
         btn.disabled = false;
+      });
+    });
+    grid.querySelectorAll('[data-health]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        try{
+          const r = await dimariaApi.get('/routers/health?id=' + btn.dataset.health);
+          const checks = (r.chain && r.chain.checks) || [];
+          alert(checks.map(c => (c.ok?'OK':'FAIL') + ' · ' + c.name + ': ' + c.msg).join('\n') || JSON.stringify(r));
+        }catch(e){ alert(e.message||'Failed'); }
+      });
+    });
+    grid.querySelectorAll('[data-setup]').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        try{
+          const r = await dimariaApi.get('/routers/setup?id=' + btn.dataset.setup);
+          const s = r.setup || {};
+          alert(['INVITEES NETWORK setup', s.portal_url||'', ...(s.steps||[])].join('\n'));
+        }catch(e){ alert(e.message||'Failed'); }
       });
     });
   }

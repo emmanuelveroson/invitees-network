@@ -15,52 +15,69 @@
     <div class="brand"><div class="brand-mark"><i data-lucide="wifi"></i></div><div class="brand-name">INVITEES<span>Reseller</span></div></div>
     <a class="nav-home-link" href="/">Home</a>
     <a class="nav-item active" href="reseller.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
+    <a class="nav-item" href="vouchers.html"><i data-lucide="ticket"></i>Vouchers</a>
     <a class="nav-item" href="portal.html"><i data-lucide="monitor-smartphone"></i>Sell Portal</a>
     <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support</a>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1 data-greet>Reseller</h1><div class="sub">Sell packages & vouchers for your hotspot partner</div></div>
+      <div><h1 data-greet>Reseller</h1><div class="sub">Sales & commission · INVITEES NETWORK</div></div>
       <div class="topbar-right">
-        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
         <div class="profile-menu">
-          <div class="profile-chip"><div class="avatar">R</div><div><div class="who">Reseller</div><div class="role">Reseller</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-chip"><div class="avatar">R</div><div><div class="who">Reseller</div><div class="role">Seller</div></div></div>
           <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
         </div>
       </div>
     </div>
     <div class="content">
-      <div class="empty-state" data-empty-state style="display:none;">
-        <div class="eic"><i data-lucide="handshake"></i></div>
-        <h3>Partner account ready</h3>
-        <p>Once linked to a tenant, sales and commissions will show here. Use the captive portal to sell packages now.</p>
-        <a class="btn btn-primary btn-sm" href="portal.html">Open portal</a>
+      <div id="lockBanner" class="card" style="display:none;padding:16px;border:2px solid var(--danger);margin-bottom:16px;">
+        <strong>Account locked</strong>
+        <p id="lockReason" class="muted"></p>
+        <p>Pay outstanding platform commission, then ask the owner to unlock — or mark invoice paid if already settled.</p>
       </div>
-      <div data-live-panel>
-        <div class="grid g-3" style="margin-bottom:18px;">
-          <div class="card stat-card"><div class="stat-value" data-stat="vouchers">—</div><div class="stat-label">Vouchers</div></div>
-          <div class="card stat-card"><div class="stat-value" data-stat="customers">—</div><div class="stat-label">Customers</div></div>
-          <div class="card stat-card"><div class="stat-value" data-stat="revenue">—</div><div class="stat-label">Revenue (month)</div></div>
-        </div>
-        <div class="card"><div class="card-head"><h3>Packages</h3></div><div data-packages>…</div></div>
+      <div class="grid g-3" style="margin-bottom:18px;">
+        <div class="card stat-card"><div class="stat-value" id="bal">—</div><div class="stat-label">Seller balance</div></div>
+        <div class="card stat-card"><div class="stat-value" id="unpaid">—</div><div class="stat-label">Unpaid invoices</div></div>
+        <div class="card stat-card"><div class="stat-value" id="pct">—</div><div class="stat-label">Commission %</div></div>
       </div>
-      <div class="footer-note">INVITEES NETWORK · Reseller</div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head"><h3>Invoices</h3></div>
+        <div class="table-wrap"><table class="table" id="invTable"><thead><tr><th>ID</th><th>Amount</th><th>%</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="card"><div class="card-head"><h3>Packages</h3></div><div id="pkgs" class="muted" style="padding:12px;">…</div></div>
     </div>
   </main>
 </div>
 <script src="../assets/js/theme.js"></script>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/auth.js"></script>
-<script src="../assets/js/dashboard.js"></script>
 <script>
-  dimariaGuard('reseller');
-  document.addEventListener('DOMContentLoaded', ()=>{
-    inviteesLoadDashboard().catch(err=>{
-      document.querySelector('[data-empty-state]').style.display = '';
-      document.querySelector('[data-live-panel]').style.display = 'none';
-      console.warn(err);
+dimariaGuard('reseller');
+(async ()=>{
+  try{
+    const res = await dimariaApi.get('/commission');
+    const d = res.data||{};
+    const u = d.user||{};
+    bal.textContent = 'TZS ' + Number(d.balance||0).toLocaleString();
+    unpaid.textContent = 'TZS ' + Number(d.unpaid_total||0).toLocaleString();
+    pct.textContent = (u.commission_percent||0) + '%';
+    if(d.locked || Number(u.is_locked)===1){
+      lockBanner.style.display='';
+      lockReason.textContent = u.lock_reason||'Pay commission to continue selling.';
+    }
+    document.querySelector('#invTable tbody').innerHTML = (d.invoices||[]).map(i => `<tr>
+      <td>${i.id}</td><td>${i.amount_tzs}</td><td>${i.percent}</td><td>${i.status}</td>
+      <td>${i.status==='unpaid'?`<button class="btn btn-sm btn-primary" data-pay="${i.id}">Mark paid</button>`:''}</td>
+    </tr>`).join('') || '<tr><td colspan="5">No invoices</td></tr>';
+    document.querySelectorAll('[data-pay]').forEach(b => b.onclick = async ()=>{
+      await dimariaApi.post('/commission/pay',{id:Number(b.dataset.pay)}); location.reload();
     });
-  });
+    const pk = await dimariaApi.get('/packages');
+    pkgs.innerHTML = (pk.packages||[]).map(p => `<div>${p.name} — TZS ${p.price_tzs} / ${p.duration_minutes} dak</div>`).join('') || 'Not linked to a tenant yet — ask owner to link your phone on Sellers page.';
+  }catch(e){
+    pkgs.textContent = e.message;
+  }
+})();
 </script>
 </body>
 </html>

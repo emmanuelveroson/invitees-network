@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/config/bootstrap.php';
 use DiMaria\Auth\AuthService;
 use DiMaria\Database;
 use DiMaria\Gateways\SnippeGateway;
+use DiMaria\Http\BillingApi;
 use DiMaria\Http\Request;
 use DiMaria\Http\Response;
 use DiMaria\Services\LeadService;
@@ -33,6 +34,11 @@ $path = rtrim($path, '/') ?: '/';
 $auth = new AuthService();
 
 try {
+    // INVITEES NETWORK billing extensions (sellers, sessions, orders, mobile /m/*)
+    if (BillingApi::tryHandle($path, $auth)) {
+        exit;
+    }
+
     match (true) {
         $path === '/health' => Response::ok(['service' => 'invitees-network-api', 'time' => date('c')]),
 
@@ -76,7 +82,7 @@ try {
                 $stats['vouchers'] = (int) $pdo->query("SELECT COUNT(*) FROM vouchers")->fetchColumn();
                 $stats['wallet_balance'] = (float) $pdo->query("SELECT COALESCE(SUM(wallet_balance),0) FROM tenants")->fetchColumn();
                 $stats['revenue_month'] = (float) $q(
-                    "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE status = 'success' AND created_at >= ?",
+                    "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE status IN ('paid','success','completed') AND created_at >= ?",
                     [$monthStart]
                 )->fetchColumn();
                 $stats['tickets_open'] = (int) $pdo->query("SELECT COUNT(*) FROM tickets WHERE status IN ('open','pending')")->fetchColumn();
@@ -92,7 +98,7 @@ try {
                 $stats['vouchers_redeemed'] = (int) $q("SELECT COUNT(*) FROM vouchers WHERE tenant_id = ? AND status = 'redeemed'", [$tid])->fetchColumn();
                 $stats['wallet_balance'] = (float) $q('SELECT COALESCE(wallet_balance,0) FROM tenants WHERE id = ?', [$tid])->fetchColumn();
                 $stats['revenue_month'] = (float) $q(
-                    "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE tenant_id = ? AND status = 'success' AND created_at >= ?",
+                    "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE tenant_id = ? AND status IN ('paid','success','completed') AND created_at >= ?",
                     [$tid, $monthStart]
                 )->fetchColumn();
                 $stats['tickets_open'] = (int) $q("SELECT COUNT(*) FROM tickets WHERE tenant_id = ? AND status IN ('open','pending')", [$tid])->fetchColumn();
@@ -297,14 +303,14 @@ try {
 
         $path === '/vouchers/generate' && Request::method() === 'POST' => (function () use ($auth) {
             $user = $auth->requireLogin();
-            if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin', 'reseller'], true)) {
                 Response::error('Forbidden', 403);
             }
             $tid = TenantScope::requireId($user);
             $data = Request::json();
             $svc = new VoucherService();
-            $codes = $svc->generate($tid, (int) ($data['package_id'] ?? 0), (int) ($data['qty'] ?? 1), (int) $user['id']);
-            Response::ok(['codes' => $codes], 'Vouchers generated');
+            $gen = $svc->generate($tid, (int) ($data['package_id'] ?? 0), (int) ($data['qty'] ?? 1), (int) $user['id']);
+            Response::ok(['codes' => $gen['codes'] ?? $gen, 'batch' => $gen['batch'] ?? null], 'Vouchers generated');
         })(),
 
         $path === '/vouchers/redeem' && Request::method() === 'POST' => (function () {
