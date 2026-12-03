@@ -644,22 +644,33 @@ try {
             if ($password !== (string) ($data['password_confirmation'] ?? $password)) {
                 Response::error('Passwords do not match', 422);
             }
-            // Partner applicants register as resellers and auto-link to default/first tenant
-            $result = $auth->register([
-                'role' => 'reseller',
-                'full_name' => $name,
-                'email' => $email,
-                'phone' => $phone,
-                'password' => $password,
-                'business_name' => 'Partner',
-                'invite_code' => (string) ($data['invite_code'] ?? $data['tenant_slug'] ?? ''),
-            ]);
-            (new LeadService())->create('partner', $data + ['user_id' => $result['user_id'] ?? null]);
-            (new MailService())->send(
-                $email,
-                'Welcome to INVITEES NETWORK Partners',
-                '<p>Karibu ' . htmlspecialchars($name) . '.</p><p>Verify your phone OTP, then sign in to start earning.</p>'
-            );
+            try {
+                // Partner applicants register as resellers (not business owners)
+                $result = $auth->register([
+                    'role' => 'reseller',
+                    'full_name' => $name,
+                    'email' => $email,
+                    'phone' => $phone,
+                    'password' => $password,
+                    'invite_code' => (string) ($data['invite_code'] ?? $data['tenant_slug'] ?? ''),
+                ]);
+            } catch (\Throwable $e) {
+                Response::error($e->getMessage(), 422);
+            }
+            try {
+                (new LeadService())->create('partner', $data + ['user_id' => $result['user_id'] ?? null]);
+            } catch (\Throwable $e) {
+                // lead table is optional — never fail signup because of CRM logging
+            }
+            try {
+                (new MailService())->send(
+                    $email,
+                    'Welcome to INVITEES NETWORK Partners',
+                    '<p>Karibu ' . htmlspecialchars($name) . '.</p><p>Verify your phone OTP, then sign in to start earning.</p>'
+                );
+            } catch (\Throwable $e) {
+                // email is best-effort
+            }
             Response::ok(['data' => $result], 'Partner application received. Verify OTP sent to your phone.');
         })(),
 

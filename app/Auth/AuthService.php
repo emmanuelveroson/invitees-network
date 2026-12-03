@@ -88,8 +88,9 @@ final class AuthService
 
     public function register(array $data): array
     {
-        // Public signup is always a business owner. Agents/resellers are created by admin.
-        $role = 'bizowner';
+        // Public business signup defaults to bizowner. Partner apply may pass reseller.
+        $requested = strtolower(trim((string) ($data['role'] ?? 'bizowner')));
+        $role = in_array($requested, ['bizowner', 'reseller'], true) ? $requested : 'bizowner';
 
         $fullName = trim((string) ($data['full_name'] ?? ''));
         $phone = $this->normalizePhone((string) ($data['phone'] ?? ''));
@@ -104,10 +105,40 @@ final class AuthService
             throw new RuntimeException('Enter a valid email address.');
         }
 
-        $exists = $this->db->prepare('SELECT id FROM users WHERE phone = ? OR (email IS NOT NULL AND email = ?) LIMIT 1');
+        // Read fees BEFORE opening a transaction — PlatformFees may run DDL (MySQL auto-commits).
+        $serviceFee = null;
+        if ($role === 'bizowner') {
+            try {
+                $serviceFee = (new \DiMaria\Services\PlatformFees($this->db))->servicePercent();
+            } catch (\Throwable $e) {
+                $serviceFee = (float) env('PLATFORM_SERVICE_FEE_PERCENT', 2);
+            }
+        }
+
+        $exists = $this->db->prepare(
+            'SELECT id, role, phone_verified_at, tenant_id FROM users
+             WHERE phone = ? OR (email IS NOT NULL AND email = ?)
+             ORDER BY id ASC LIMIT 1'
+        );
         $exists->execute([$phone, $email]);
-        if ($exists->fetch()) {
-            throw new RuntimeException('Phone or email already registered.');
+        $existing = $exists->fetch();
+        if ($existing) {
+            // Unverified signup can resume (fixes stuck accounts after SMS/DDL failures)
+            if (empty($existing['phone_verified_at'])) {
+                $userId = (int) $existing['id'];
+                $this->db->prepare(
+                    'UPDATE users SET full_name = ?, email = ?, phone = ?, password_hash = ?, role = ? WHERE id = ?'
+                )->execute([
+                    $fullName,
+                    $email,
+                    $phone,
+                    password_hash($password, PASSWORD_DEFAULT),
+                    $role,
+                    $userId,
+                ]);
+                return $this->issueSignupOtp($userId, $phone, $role);
+            }
+            throw new RuntimeException('Phone or email already registered. Sign in instead, or use Forgot password.');
         }
 
         $this->db->beginTransaction();
@@ -116,22 +147,21 @@ final class AuthService
             if ($role === 'bizowner') {
                 $name = $businessName !== '' ? $businessName : ($fullName . ' Hotspot');
                 $slug = $this->uniqueSlug($name);
-                // No free trial — new INVITEES NETWORK tenants start active
                 $stmt = $this->db->prepare(
                     'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
                 );
                 $stmt->execute([$name, $slug, 'usage', 'active', null, 200, 1, 1, 2]);
                 $tenantId = (int) $this->db->lastInsertId();
-                $serviceFee = (new \DiMaria\Services\PlatformFees($this->db))->servicePercent();
-                try {
-                    $this->db->prepare('UPDATE tenants SET platform_commission_percent = ? WHERE id = ?')
-                        ->execute([$serviceFee, $tenantId]);
-                } catch (\Throwable $e) {
-                    // column may still be migrating
+                if ($serviceFee !== null) {
+                    try {
+                        $this->db->prepare('UPDATE tenants SET platform_commission_percent = ? WHERE id = ?')
+                            ->execute([$serviceFee, $tenantId]);
+                    } catch (\Throwable $e) {
+                        // column may still be migrating
+                    }
                 }
             } elseif ($role === 'reseller') {
-                // Auto-link reseller to invite tenant / default / first active tenant
                 $tenantId = $this->resolveResellerTenant($data);
             }
 
@@ -166,25 +196,32 @@ final class AuthService
                 }
             }
 
-            $code = $this->otp->issue($phone, 'signup', $userId);
-            $sms = $this->sms->sendOtp($phone, $code, 'signup');
-
             $this->db->commit();
-            return [
-                'user_id' => $userId,
-                'phone' => $phone,
-                'role' => $role,
-                'sms_provider' => $sms['provider'] ?? null,
-                'sms_ok' => (bool) ($sms['ok'] ?? false),
-                // Only expose OTP in local debug when SMS is dry-run / failed
-                'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
-                    ? $code
-                    : null,
-            ];
         } catch (\Throwable $e) {
-            $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
             throw $e;
         }
+
+        // OTP + SMS outside the DB transaction so SMS/network failures never leave a broken txn
+        return $this->issueSignupOtp($userId, $phone, $role);
+    }
+
+    private function issueSignupOtp(int $userId, string $phone, string $role): array
+    {
+        $code = $this->otp->issue($phone, 'signup', $userId);
+        $sms = $this->sms->sendOtp($phone, $code, 'signup');
+        return [
+            'user_id' => $userId,
+            'phone' => $phone,
+            'role' => $role,
+            'sms_provider' => $sms['provider'] ?? null,
+            'sms_ok' => (bool) ($sms['ok'] ?? false),
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
+                ? $code
+                : null,
+        ];
     }
 
     public function verifyOtp(string $phone, string $code, string $purpose): array
