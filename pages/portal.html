@@ -1,133 +1,331 @@
 ﻿<!DOCTYPE html>
 <html lang="sw" data-theme="invitees">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Karibu â€” INVITEES NETWORK Wi-Fi</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Karibu — Wi-Fi Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
-  .portal-wrap{ max-width:460px; margin:0 auto; padding:26px 20px 50px; position:relative; z-index:1; }
-  .portal-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
-  .portal-brand{ display:flex; align-items:center; gap:9px; font-family:var(--font-display); font-weight:800; font-size:15px;}
-  .portal-hero{ text-align:center; padding:34px 20px; border-radius:26px; margin-bottom:22px; position:relative; overflow:hidden;}
-  .portal-hero h1{ font-size:24px; font-weight:800; margin-bottom:8px; color:#fff;}
-  .portal-hero p{ font-size:12.5px; color:rgba(255,255,255,.75); font-weight:600; margin-bottom:16px;}
-  .trust-row{ display:flex; justify-content:center; gap:16px; flex-wrap:wrap;}
-  .trust-item{ display:flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:rgba(255,255,255,.85);}
-  .trust-item svg{ width:13px; height:13px;}
-  .auto-pkg{ text-align:center; padding:22px 18px; margin-bottom:16px; border-radius:18px; background:rgba(0,21,100,.04); border:1px solid rgba(0,21,100,.08);}
-  .auto-pkg .pname{ font-weight:800; font-size:16px; margin-bottom:4px;}
-  .auto-pkg .pprice{ font-size:28px; font-weight:800; color:var(--accent); letter-spacing:-.02em;}
-  .auto-pkg .pmeta{ font-size:12px; font-weight:600; color:var(--text-dim); margin-top:4px;}
-  #portalFeedback{ margin:10px 0 0; font-size:12.5px; font-weight:700; }
+  :root{
+    --orange:#f57200;
+    --orange-2:#ff6b3d;
+    --ink:#171717;
+    --muted:#6b7280;
+    --cream:#f7f1ea;
+    --card:#ffffff;
+    --ok:#15803d;
+    --font-d:"Sora",sans-serif;
+    --font-b:"Plus Jakarta Sans",sans-serif;
+    --grad:linear-gradient(135deg,#f57200 0%,#ff6a3c 55%,#ff4d4d 100%);
+    --shadow:0 10px 28px rgba(120,60,20,.10);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;font-family:var(--font-b);color:var(--ink);background:var(--cream)}
+  body{
+    min-height:100dvh;
+    background:
+      radial-gradient(900px 420px at -10% -5%, rgba(245,114,0,.28), transparent 55%),
+      radial-gradient(700px 380px at 110% 8%, rgba(255,140,80,.18), transparent 50%),
+      linear-gradient(180deg,#fbf6f0 0%, #f3ebe3 100%);
+  }
+  .wrap{width:100%;max-width:430px;margin:0 auto;padding:18px 16px 34px;position:relative}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:9px;min-width:0}
+  .brand-mark{
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;
+    background:var(--grad);box-shadow:0 8px 18px rgba(245,114,0,.28);flex:0 0 auto;
+  }
+  .brand-mark svg{width:18px;height:18px}
+  .brand b{font-family:var(--font-d);font-size:15px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .theme-switch{display:flex;gap:7px;align-items:center}
+  .theme-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.12);cursor:pointer}
+  .theme-dot[data-t="serengeti"]{background:linear-gradient(135deg,#84cc16,#eab308)}
+  .theme-dot[data-t="usiku"]{background:linear-gradient(135deg,#0f766e,#14b8a6)}
+  .theme-dot[data-t="anga"]{background:linear-gradient(135deg,#6366f1,#3b82f6)}
+  .theme-dot[data-t="invitees"]{background:#fff;border-color:#111}
+  .hero{
+    border-radius:26px;padding:26px 20px 22px;color:#fff;background:var(--grad);
+    box-shadow:0 18px 40px rgba(245,114,0,.28);margin-bottom:14px;
+    animation:rise .55s ease both;
+  }
+  .hero h1{margin:0 0 8px;font-family:var(--font-d);font-size:clamp(22px,6vw,26px);font-weight:800;letter-spacing:-.4px;line-height:1.2}
+  .hero p{margin:0 0 16px;font-size:13px;font-weight:600;line-height:1.5;color:rgba(255,255,255,.9)}
+  .trust{display:flex;gap:14px;flex-wrap:wrap}
+  .trust span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+  .trust svg{width:14px;height:14px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .tab{
+    border:0;min-height:48px;border-radius:999px;font-family:var(--font-b);font-size:13px;font-weight:800;
+    cursor:pointer;background:rgba(255,255,255,.55);color:#374151;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04);
+  }
+  .tab.active{background:var(--grad);color:#fff;box-shadow:0 10px 22px rgba(245,114,0,.28)}
+  .section-title{text-align:center;font-family:var(--font-d);font-size:18px;font-weight:800;margin:4px 0 14px;letter-spacing:-.3px}
+  .pkg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .pkg{
+    position:relative;background:var(--card);border-radius:22px;padding:16px 14px 14px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:4px;border:1.5px solid transparent;transition:transform .15s ease,border-color .15s;
+  }
+  .pkg:active{transform:scale(.98)}
+  .pkg.wide{grid-column:1 / -1}
+  .pkg.featured{border-color:rgba(245,114,0,.35)}
+  .badge{
+    position:absolute;top:-10px;right:14px;background:var(--grad);color:#fff;font-size:10px;font-weight:800;
+    letter-spacing:.04em;padding:4px 9px;border-radius:999px;box-shadow:0 6px 14px rgba(245,114,0,.3);
+  }
+  .pkg .name{font-family:var(--font-d);font-size:15px;font-weight:800;margin-top:2px}
+  .pkg .price{font-family:var(--font-d);font-size:22px;font-weight:800;letter-spacing:-.5px;margin:2px 0}
+  .pkg .meta{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px}
+  .pkg .buy{
+    margin-top:auto;width:100%;min-height:40px;border:0;border-radius:999px;color:#fff;font-weight:800;font-size:13px;
+    background:var(--grad);cursor:pointer;font-family:var(--font-b);
+  }
+  .promo{
+    display:none;align-items:flex-start;gap:12px;background:#fff;border-radius:20px;padding:14px 14px;
+    box-shadow:var(--shadow);margin-bottom:14px;
+  }
+  .promo.show{display:flex}
+  .promo .ic{
+    width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    background:rgba(245,114,0,.12);color:var(--orange);
+  }
+  .promo .ic svg{width:18px;height:18px}
+  .promo p{margin:0;font-size:13px;font-weight:600;line-height:1.45;color:#374151}
+  .promo strong{color:var(--orange);font-weight:800}
+  .pay-card{background:#fff;border-radius:20px;padding:16px 14px;box-shadow:var(--shadow);text-align:center;margin-bottom:12px}
+  .pay-card h3{margin:0 0 12px;font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--muted)}
+  .pay-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .pay-chip{font-size:11px;font-weight:800;padding:7px 10px;border-radius:999px;background:#f5f5f5}
+  .foot{text-align:center;font-size:11px;font-weight:700;color:#9ca3af;margin-top:10px}
+  .hint{text-align:center;color:var(--muted);font-size:13px;font-weight:600;padding:24px 8px}
+  .sheet{
+    display:none;position:fixed;inset:0;z-index:40;background:rgba(17,17,17,.45);
+    align-items:flex-end;justify-content:center;padding:16px;
+  }
+  .sheet.open{display:flex}
+  .sheet-card{
+    width:100%;max-width:430px;background:#fff;border-radius:24px 24px 20px 20px;padding:18px 16px 20px;
+    box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:rise .35s ease both;
+  }
+  .sheet-card h3{margin:0 0 4px;font-family:var(--font-d);font-size:18px;font-weight:800}
+  .sheet-card .sub{margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:600}
+  label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+  .input{
+    width:100%;min-height:48px;border:1.5px solid #e5e7eb;border-radius:14px;padding:0 14px;
+    font:inherit;font-weight:600;outline:none;background:#fff;
+  }
+  .input:focus{border-color:rgba(245,114,0,.7);box-shadow:0 0 0 4px rgba(245,114,0,.12)}
+  .btn{
+    width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:var(--grad);color:#fff;
+    font-family:var(--font-d);font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.ghost{background:#f3f4f6;color:#111;margin-top:8px}
+  .feedback{min-height:18px;margin:10px 0 0;font-size:12.5px;font-weight:700}
+  .redeem-box{background:#fff;border-radius:22px;padding:22px 16px;box-shadow:var(--shadow);text-align:center}
+  .redeem-box .big{width:54px;height:54px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:rgba(245,114,0,.12);color:var(--orange)}
+  .redeem-box .big svg{width:24px;height:24px}
+  .redeem-box h3{margin:0 0 6px;font-family:var(--font-d);font-size:17px}
+  .redeem-box p{margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:600}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  [data-theme="serengeti"]{--orange:#84cc16;--orange-2:#eab308;--grad:linear-gradient(135deg,#65a30d,#eab308);--cream:#f7f8f1}
+  [data-theme="usiku"]{--orange:#0d9488;--orange-2:#14b8a6;--grad:linear-gradient(135deg,#0f766e,#2dd4bf);--cream:#eef7f6}
+  [data-theme="anga"]{--orange:#4f46e5;--orange-2:#3b82f6;--grad:linear-gradient(135deg,#4f46e5,#3b82f6);--cream:#f1f3fb}
 </style>
 </head>
 <body>
-<div class="center-screen" style="align-items:flex-start;">
-  <div class="blob floaty" style="width:340px;height:340px; background:var(--accent); top:-140px; left:-100px;"></div>
-  <div class="blob floaty" style="width:300px;height:300px; background:var(--accent-2); bottom:-120px; right:-90px; animation-delay:1.5s;"></div>
-
-  <div class="portal-wrap">
-    <div class="portal-top">
-      <div class="portal-brand" id="portalBrand"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" style="height:56px;width:auto;display:block;margin:0 auto 8px;border-radius:10px;" /> INVITEES NETWORK</div>
-      <a id="careLink" href="#" style="display:none;font-size:12px;font-weight:700;color:var(--accent);"></a>
-    </div>
-    <div id="announceBar" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:12px;background:rgba(245,114,0,.12);font-size:12.5px;font-weight:700;"></div>
-
-    <div class="portal-hero" style="background:var(--accent-grad); box-shadow:var(--shadow-pop);">
-      <h1 id="portalHeroTitle">Karibu INVITEES Wi-Fi</h1>
-      <p>Lipia na unganishwa papo hapo, au tumia voucher</p>
-      <div class="trust-row">
-        <div class="trust-item"><i data-lucide="shield-check"></i> Salama</div>
-        <div class="trust-item"><i data-lucide="zap"></i> Haraka</div>
-        <div class="trust-item"><i data-lucide="badge-check"></i> Snippe</div>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand" id="portalBrand">
+        <div class="brand-mark"><i data-lucide="wifi"></i></div>
+        <b id="brandName">INVITEES Wi-Fi</b>
+      </div>
+      <div class="theme-switch" aria-label="Theme">
+        <div class="theme-dot" data-t="serengeti" title="Serengeti"></div>
+        <div class="theme-dot" data-t="usiku" title="Usiku"></div>
+        <div class="theme-dot" data-t="anga" title="Anga"></div>
+        <div class="theme-dot" data-t="invitees" title="Default"></div>
       </div>
     </div>
 
-    <div class="portal-tabs">
-      <div class="portal-tab active" id="tabBuy">Lipia Wi-Fi</div>
-      <div class="portal-tab" id="tabRedeem">Tumia Voucher</div>
+    <div class="hero">
+      <h1 id="portalHeroTitle">Karibu INVITEES Wi-Fi</h1>
+      <p id="portalHeroCopy">Ungana, nunua kifurushi na ufurahie intaneti ya haraka</p>
+      <div class="trust">
+        <span><i data-lucide="shield-check"></i> Salama</span>
+        <span><i data-lucide="zap"></i> Haraka</span>
+        <span><i data-lucide="badge-check"></i> Rahisi</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab active" id="tabBuy">Nunua Kifurushi</button>
+      <button type="button" class="tab" id="tabRedeem">Tumia Voucher</button>
     </div>
 
     <div id="buyPanel">
-      <div class="auto-pkg" id="autoPkg">
-        <div class="muted">Inapakia kifurushiâ€¦</div>
-      </div>
-      <div class="field" style="margin-bottom:12px;">
-        <label>Namba ya simu (malipo)</label>
-        <input class="input" id="payPhone" type="tel" placeholder="07XXXXXXXX">
-      </div>
-      <button class="btn btn-primary btn-block" id="payBtn" type="button" disabled>
-        <i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia sasa
-      </button>
-      <p id="portalFeedback"></p>
-    </div>
+      <div class="section-title">Chagua Kifurushi</div>
+      <div class="pkg-grid" id="pkgGrid"><div class="hint">Inapakia vifurushi…</div></div>
 
-    <div id="redeemPanel" style="display:none;">
-      <div class="glass-panel redeem-box" style="padding:26px 22px; margin-bottom:22px;">
-        <div class="action-tile" style="cursor:default; display:inline-block; padding:14px 18px;"><div class="ic" style="margin:0 auto;"><i data-lucide="ticket"></i></div></div>
-        <h3 class="section-title" style="margin:14px 0 4px;">Una Code ya Voucher?</h3>
-        <div class="muted" style="font-size:12.5px; font-weight:600;">Weka code ili uunganishwe papo hapo.</div>
-        <div class="redeem-code-input">
-          <input class="input" id="voucherCodeInput" placeholder="DM-XXXX-XXXX" maxlength="20">
+      <div class="promo" id="announceBar">
+        <div class="ic"><i data-lucide="badge-percent"></i></div>
+        <p id="announceText"></p>
+      </div>
+
+      <div class="pay-card">
+        <h3>MALIPO SALAMA KUPITIA</h3>
+        <div class="pay-row">
+          <span class="pay-chip" style="color:#5B4FE9">Snippe</span>
+          <span class="pay-chip" style="color:#0EA5E9">Tigo Pesa</span>
+          <span class="pay-chip" style="color:#dc2626">Airtel Money</span>
+          <span class="pay-chip" style="color:#f57200">HaloPesa</span>
+          <span class="pay-chip" style="color:#E4405F">M-Pesa</span>
         </div>
-        <button class="btn btn-primary btn-block" id="redeemBtn" type="button"><i data-lucide="zap" style="width:15px;height:15px"></i> Tumia Voucher & Unganisha</button>
-        <p id="redeemFeedback" style="margin-top:10px;font-size:12.5px;font-weight:700;"></p>
       </div>
     </div>
 
-    <div class="glass-panel" style="padding:18px; text-align:center;">
-      <div style="font-size:12px; font-weight:800; color:var(--text-dim); margin-bottom:12px; letter-spacing:.04em;">MALIPO SALAMA KUPITIA SNIPPE</div>
-      <div class="pay-row">
-        <span class="pay-chip" style="color:#5B4FE9">Snippe</span>
-        <span class="pay-chip" style="color:#0EA5E9">Tigo Pesa</span>
-        <span class="pay-chip" style="color:var(--danger)">Airtel Money</span>
-        <span class="pay-chip" style="color:var(--accent)">HaloPesa</span>
-        <span class="pay-chip" style="color:#E4405F">M-Pesa</span>
+    <div id="redeemPanel" style="display:none">
+      <div class="redeem-box">
+        <div class="big"><i data-lucide="ticket"></i></div>
+        <h3>Una Code ya Voucher?</h3>
+        <p>Weka code ili uunganishwe papo hapo.</p>
+        <label for="voucherCodeInput" style="text-align:left">Voucher code</label>
+        <input class="input" id="voucherCodeInput" placeholder="INV-XXXX-XXXX" maxlength="24" autocomplete="off">
+        <button class="btn" id="redeemBtn" type="button"><i data-lucide="zap" style="width:15px;height:15px"></i> Tumia Voucher &amp; Unganisha</button>
+        <p class="feedback" id="redeemFeedback"></p>
       </div>
     </div>
 
-    <div class="footer-note">Â© 2026 INVITEES NETWORK</div>
+    <div class="foot" id="portalFoot">© 2026 INVITEES NETWORK. Haki zote zimehifadhiwa.</div>
   </div>
-</div>
 
-<script src="../assets/js/theme.js"></script>
+  <div class="sheet" id="paySheet" aria-hidden="true">
+    <div class="sheet-card">
+      <h3 id="sheetTitle">Nunua kifurushi</h3>
+      <p class="sub" id="sheetSub">Lipia kwa Snippe USSD</p>
+      <label for="payPhone">Namba ya simu (malipo)</label>
+      <input class="input" id="payPhone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" autocomplete="tel">
+      <button class="btn" id="payBtn" type="button" disabled><i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia sasa</button>
+      <button class="btn ghost" id="sheetClose" type="button">Ghairi</button>
+      <p class="feedback" id="portalFeedback"></p>
+    </div>
+  </div>
+
 <script src="../assets/js/api.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', ()=>{
   lucide.createIcons();
+  const tenantId = Number(new URLSearchParams(location.search).get('tenant_id') || 1);
   const tabBuy = document.getElementById('tabBuy');
   const tabRedeem = document.getElementById('tabRedeem');
   const buyPanel = document.getElementById('buyPanel');
   const redeemPanel = document.getElementById('redeemPanel');
-  const feedback = document.getElementById('portalFeedback');
+  const pkgGrid = document.getElementById('pkgGrid');
+  const paySheet = document.getElementById('paySheet');
   const payBtn = document.getElementById('payBtn');
-  const tenantId = Number(new URLSearchParams(location.search).get('tenant_id') || 1);
+  const feedback = document.getElementById('portalFeedback');
   let selectedPkg = null;
+  let brand = 'INVITEES Wi-Fi';
+
+  document.querySelectorAll('.theme-dot').forEach(dot=>{
+    dot.addEventListener('click', ()=>{
+      document.documentElement.setAttribute('data-theme', dot.dataset.t || 'invitees');
+      try{ localStorage.setItem('dimaria-theme', dot.dataset.t); }catch(_e){}
+    });
+  });
+  try{
+    const saved = localStorage.getItem('dimaria-theme');
+    if(saved) document.documentElement.setAttribute('data-theme', saved);
+  }catch(_e){}
+
+  function money(n){ return 'TZS ' + Number(n||0).toLocaleString('en-US'); }
+
+  function durationLabel(mins){
+    const m = Number(mins)||0;
+    if(m === 60) return { title:'Saa 1', meta:'Dakika 60' };
+    if(m === 180) return { title:'Saa 3', meta:'Dakika 180' };
+    if(m === 1440) return { title:'Siku 1', meta:'Masaa 24' };
+    if(m === 10080) return { title:'Siku 7', meta:'Siku 7' };
+    if(m === 43200) return { title:'Siku 30', meta:'Siku 30 - Kifurushi cha mwezi' };
+    if(m >= 1440 && m % 1440 === 0){
+      const d = m / 1440;
+      return { title:'Siku ' + d, meta: d === 1 ? 'Masaa 24' : ('Siku ' + d) };
+    }
+    if(m >= 60 && m % 60 === 0){
+      const h = m / 60;
+      return { title:'Saa ' + h, meta:'Dakika ' + m };
+    }
+    return { title: m + ' dak', meta:'Dakika ' + m };
+  }
+
+  function openSheet(pkg){
+    selectedPkg = pkg;
+    const labels = durationLabel(pkg.duration_minutes);
+    document.getElementById('sheetTitle').textContent = pkg.name || labels.title;
+    document.getElementById('sheetSub').textContent = money(pkg.price_tzs) + ' · ' + (labels.meta);
+    payBtn.disabled = false;
+    payBtn.innerHTML = '<i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia ' + money(pkg.price_tzs);
+    feedback.textContent = '';
+    paySheet.classList.add('open');
+    paySheet.setAttribute('aria-hidden','false');
+    lucide.createIcons();
+  }
+  function closeSheet(){
+    paySheet.classList.remove('open');
+    paySheet.setAttribute('aria-hidden','true');
+  }
 
   async function loadPortalSettings(){
     try{
       const res = await dimariaApi.get('/portal/settings?tenant_id=' + tenantId);
       const s = res.settings || {};
-      const brand = s.brand_name || 'INVITEES NETWORK';
-      document.getElementById('portalBrand').innerHTML = '<img src="../assets/brand/invitees-network-logo.png" alt="" style="height:56px;width:auto;display:block;margin:0 auto 8px;border-radius:10px;" /> ' + brand;
+      brand = s.brand_name || 'INVITEES Wi-Fi';
+      document.getElementById('brandName').textContent = brand;
       document.getElementById('portalHeroTitle').textContent = 'Karibu ' + brand;
+      document.getElementById('portalFoot').textContent = '© 2026 ' + brand + '. Haki zote zimehifadhiwa.';
       if(s.announce){
         const bar = document.getElementById('announceBar');
-        bar.style.display = 'block';
-        bar.textContent = s.announce;
-      }
-      if(s.care_phone){
-        const a = document.getElementById('careLink');
-        a.style.display = '';
-        a.href = 'tel:' + s.care_phone;
-        a.textContent = 'Huduma: ' + s.care_phone;
+        bar.classList.add('show');
+        document.getElementById('announceText').innerHTML = s.announce.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');
       }
       lucide.createIcons();
-    }catch(_e){ /* optional */ }
+    }catch(_e){}
+  }
+
+  async function loadPackages(){
+    try{
+      const res = await dimariaApi.get('/packages?tenant_id=' + tenantId);
+      let pkgs = (res.packages || []).filter(p => p.show_on_portal == null || Number(p.show_on_portal) !== 0);
+      pkgs = pkgs.slice().sort((a,b)=>{
+        const sa = Number(a.sort_order||0), sb = Number(b.sort_order||0);
+        if(sa !== sb) return sa - sb;
+        return Number(a.price_tzs) - Number(b.price_tzs);
+      });
+      if(!pkgs.length){
+        pkgGrid.innerHTML = '<div class="hint" style="grid-column:1/-1">Hakuna kifurushi kilichopatikana.</div>';
+        return;
+      }
+      pkgGrid.innerHTML = pkgs.map((p, idx)=>{
+        const labels = durationLabel(p.duration_minutes);
+        const featured = Number(p.is_featured) === 1;
+        const wide = pkgs.length % 2 === 1 && idx === pkgs.length - 1;
+        return `<article class="pkg ${featured?'featured':''} ${wide?'wide':''}" data-id="${p.id}">
+          ${featured ? '<span class="badge">MAARUFU</span>' : ''}
+          <div class="name">${p.name || labels.title}</div>
+          <div class="price">${money(p.price_tzs)}</div>
+          <div class="meta">${labels.meta}</div>
+          <button type="button" class="buy" data-buy="${p.id}">Nunua</button>
+        </article>`;
+      }).join('');
+      pkgGrid.querySelectorAll('[data-buy]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const pkg = pkgs.find(x => String(x.id) === String(btn.dataset.buy));
+          if(pkg) openSheet(pkg);
+        });
+      });
+    }catch(err){
+      pkgGrid.innerHTML = `<div class="hint" style="grid-column:1/-1;color:#b42318">${err.message}</div>`;
+    }
   }
 
   tabBuy.addEventListener('click', ()=>{
@@ -139,38 +337,11 @@ document.addEventListener('DOMContentLoaded', ()=>{
     redeemPanel.style.display='block'; buyPanel.style.display='none';
   });
 
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  paySheet.addEventListener('click', (e)=>{ if(e.target === paySheet) closeSheet(); });
+
   const input = document.getElementById('voucherCodeInput');
   input.addEventListener('input', ()=>{ input.value = input.value.toUpperCase(); });
-
-  function pickPackage(pkgs){
-    const featured = pkgs.find(p => Number(p.is_featured) === 1);
-    if(featured) return featured;
-    return [...pkgs].sort((a,b) => Number(a.price_tzs) - Number(b.price_tzs))[0] || null;
-  }
-
-  async function loadDefaultPackage(){
-    const box = document.getElementById('autoPkg');
-    try{
-      const res = await dimariaApi.get('/packages?tenant_id=' + tenantId);
-      const pkgs = res.packages || [];
-      selectedPkg = pickPackage(pkgs);
-      if(!selectedPkg){
-        box.innerHTML = '<div class="muted">Hakuna kifurushi kilichopatikana.</div>';
-        payBtn.disabled = true;
-        return;
-      }
-      box.innerHTML = `
-        <div class="pname">${selectedPkg.name}</div>
-        <div class="pprice">TZS ${Number(selectedPkg.price_tzs).toLocaleString('en-US')}</div>
-        <div class="pmeta">${selectedPkg.duration_minutes} dakika Â· Wi-Fi access</div>`;
-      payBtn.disabled = false;
-      payBtn.innerHTML = `<i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia TZS ${Number(selectedPkg.price_tzs).toLocaleString('en-US')}`;
-      lucide.createIcons();
-    }catch(err){
-      box.innerHTML = `<div style="color:var(--danger);">${err.message}</div>`;
-      payBtn.disabled = true;
-    }
-  }
 
   async function pollPayment(reference, btn){
     let tries = 0;
@@ -184,12 +355,13 @@ document.addEventListener('DOMContentLoaded', ()=>{
         if(status === 'paid' || status === 'completed'){
           clearInterval(timer);
           btn.disabled = false;
-          feedback.style.color = 'var(--success)';
+          feedback.style.color = 'var(--ok)';
           feedback.textContent = code
-            ? ('Malipo yamethibitishwa. Voucher: ' + code + ' â€” tumia kwenye Redeem.')
+            ? ('Malipo yamethibitishwa. Voucher: ' + code + ' — tumia kwenye Redeem.')
             : 'Malipo yamethibitishwa.';
           if(code){
             document.getElementById('voucherCodeInput').value = code;
+            closeSheet();
             tabRedeem.click();
           }
           return;
@@ -197,26 +369,26 @@ document.addEventListener('DOMContentLoaded', ()=>{
         if(['failed','expired','voided','cancelled'].includes(status)){
           clearInterval(timer);
           btn.disabled = false;
-          feedback.style.color = 'var(--danger)';
+          feedback.style.color = '#b42318';
           feedback.textContent = 'Malipo yameshindikana (' + status + '). Jaribu tena.';
           return;
         }
-        feedback.textContent = 'Inasubiri USSDâ€¦ (' + tries + ') Ref: ' + reference;
+        feedback.textContent = 'Inasubiri USSD… (' + tries + ') Ref: ' + reference;
         if(tries >= 40){
           clearInterval(timer);
           btn.disabled = false;
-          feedback.style.color = 'var(--warning)';
+          feedback.style.color = '#973c00';
           feedback.textContent = 'Bado inasubiri. Thibitisha USSD kisha refresh. Ref: ' + reference;
         }
-      }catch(_e){ /* keep polling */ }
+      }catch(_e){}
     }, 4000);
   }
 
-  async function buyPackage(){
-    if(!selectedPkg){ feedback.style.color='var(--danger)'; feedback.textContent='Kifurushi hakipatikani.'; return; }
+  payBtn.addEventListener('click', async ()=>{
+    if(!selectedPkg){ feedback.style.color='#b42318'; feedback.textContent='Chagua kifurushi.'; return; }
     const phone = document.getElementById('payPhone').value.trim();
-    if(!phone){ feedback.style.color='var(--danger)'; feedback.textContent='Weka namba ya simu kwa STK/USSD.'; return; }
-    payBtn.disabled = true; feedback.style.color='var(--text-dim)'; feedback.textContent='Inatuma ombi la malipo (Snippe)â€¦';
+    if(!phone){ feedback.style.color='#b42318'; feedback.textContent='Weka namba ya simu kwa STK/USSD.'; return; }
+    payBtn.disabled = true; feedback.style.color='var(--muted)'; feedback.textContent='Inatuma ombi la malipo (Snippe)…';
     try{
       const res = await dimariaApi.post('/payments/charge', {
         tenant_id: tenantId,
@@ -227,36 +399,34 @@ document.addEventListener('DOMContentLoaded', ()=>{
         email: 'customer@inviteescard.com',
       });
       const ref = res.data && res.data.reference;
-      feedback.style.color='var(--success)';
-      feedback.textContent = `USSD imetumwa (${res.data.gateway}). Thibitisha malipo kwenye simu sasa. Ref: ${ref || 'â€”'}`;
+      feedback.style.color='var(--ok)';
+      feedback.textContent = `USSD imetumwa (${res.data.gateway}). Thibitisha malipo kwenye simu sasa. Ref: ${ref || '—'}`;
       if(ref) pollPayment(ref, payBtn);
       else payBtn.disabled = false;
     }catch(err){
-      feedback.style.color='var(--danger)';
+      feedback.style.color='#b42318';
       feedback.textContent = err.message || 'Malipo yameshindikana';
       payBtn.disabled = false;
     }
-  }
-
-  payBtn.addEventListener('click', buyPackage);
+  });
 
   document.getElementById('redeemBtn').addEventListener('click', async ()=>{
     const code = input.value.trim();
     const rf = document.getElementById('redeemFeedback');
     if(!code){ input.focus(); return; }
-    rf.style.color='var(--text-dim)'; rf.textContent='Inathibitishaâ€¦';
+    rf.style.color='var(--muted)'; rf.textContent='Inathibitisha…';
     try{
       const res = await dimariaApi.post('/vouchers/redeem', { code, device: navigator.userAgent.slice(0,80), tenant_id: tenantId });
       sessionStorage.setItem('dimaria_session_status', JSON.stringify(res.data));
       location.href = 'status.html';
     }catch(err){
-      rf.style.color='var(--danger)';
+      rf.style.color='#b42318';
       rf.textContent = err.message || 'Voucher haijathibitishwa';
     }
   });
 
   loadPortalSettings();
-  loadDefaultPackage();
+  loadPackages();
 });
 </script>
 </body>

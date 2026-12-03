@@ -12,33 +12,22 @@
 </head>
 <body>
 <div class="shell">
-
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
       <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin Console</span></div>
     </div>
-    <a class="nav-home-link" href="/"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> All interfaces</a>
-
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
     <div class="nav-group-label">Platform</div>
-    <a class="nav-item" href="super-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item" href="tenants.html"><i data-lucide="building-2"></i>Tenants / Agents</a>
-    <a class="nav-item" href="router-health.html"><i data-lucide="router"></i>Routers &amp; Health</a>
-    <a class="nav-item" href="payment-settings.html"><i data-lucide="credit-card"></i>Payment Gateways</a>
-    <a class="nav-item active" href="wallet.html"><i data-lucide="wallet"></i>Wallet & Payouts</a>
-    <a class="nav-item" href="plans.html"><i data-lucide="layers"></i>Subscription Plans</a>
-
-    <div class="nav-group-label">Insights</div>
-    <div class="nav-item"><i data-lucide="bar-chart-3"></i>Reports</div>
-    <div class="nav-item"><i data-lucide="settings"></i>System Settings</div>
-    <div class="nav-item"><i data-lucide="percent"></i>Commission Rules</div>
-    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support Tickets<span class="pill">6</span></a>
-    <div class="nav-item"><i data-lucide="scroll-text"></i>Audit Logs</div>
+    <div data-sa-nav></div>
   </aside>
 
   <main class="main">
     <div class="topbar">
-      <div><h1>INVITEES Pay — Wallet &amp; Payouts</h1><div class="sub">Chanzo cha mapato ya jukwaa: ada ya 5% kwa kila uondoaji (withdrawal)</div></div>
+      <div>
+        <h1>INVITEES Pay — Wallet &amp; Payouts</h1>
+        <div class="sub" id="walletSub">Loading platform withdrawal fee…</div>
+      </div>
       <div class="topbar-right">
         <div class="theme-switch">
           <div class="theme-dot" data-t="invitees"></div>
@@ -46,13 +35,9 @@
           <div class="theme-dot" data-t="usiku"></div>
           <div class="theme-dot" data-t="anga"></div>
         </div>
-        <div class="icon-btn"><i data-lucide="bell"></i><span class="dot-badge"></span></div>
         <div class="profile-menu">
           <div class="profile-chip"><div class="avatar">EM</div><div><div class="who">Emmanuel</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
           <div class="profile-dropdown">
-            <div class="pd-item"><i data-lucide="user"></i> Wasifu Wangu</div>
-            <div class="pd-item"><i data-lucide="settings"></i> Mipangilio</div>
-            <div class="pd-sep"></div>
             <div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka (Logout)</div>
           </div>
         </div>
@@ -60,10 +45,9 @@
     </div>
 
     <div class="content">
-
       <div class="grid g-3" style="margin-bottom:18px;">
         <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="wallet"></i></div><div class="stat-value" id="walletBalance">—</div><div class="stat-label" id="walletBalanceLabel">Salio</div></div>
-        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="percent"></i></div><div class="stat-value" id="feePercent">5%</div><div class="stat-label" id="feeLabel">Ada ya uondoaji</div></div>
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="percent"></i></div><div class="stat-value" id="feePercent">—</div><div class="stat-label" id="feeLabel">Ada ya uondoaji</div></div>
         <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="receipt"></i></div><div class="stat-value" id="txCount">0</div><div class="stat-label">Miamala</div></div>
       </div>
 
@@ -80,17 +64,18 @@
           </div>
           <div class="hr"></div>
           <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted">Kiasi Ulichoomba</span><span id="rawAmt">TZS 0</span></div>
-          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted">Ada (5%)</span><span id="feeAmt" style="color:var(--danger)">− TZS 0</span></div>
+          <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted" id="feeLineLabel">Ada</span><span id="feeAmt" style="color:var(--danger)">− TZS 0</span></div>
           <div style="display:flex; justify-content:space-between; font-size:14.5px; font-weight:800; margin-bottom:16px; padding-top:8px; border-top:1px dashed var(--border);"><span>Utapokea</span><span id="netAmt" style="color:var(--success)">TZS 0</span></div>
           <button class="btn btn-primary btn-block" id="wdBtn" type="button"><i data-lucide="send" style="width:15px;height:15px"></i> Thibitisha Uondoaji</button>
           <p id="wdFeedback" style="margin-top:10px;font-size:12.5px;font-weight:700;"></p>
         </div>
 
         <div class="card">
-          <div class="card-head"><h3>Kuhusu Ada ya 5%</h3></div>
-          <div class="feature-row"><div class="fic"><i data-lucide="percent"></i></div><div><b>Chanzo cha Mapato ya Jukwaa</b><span>Ada hii inalipia server, SMS, malipo na matengenezo.</span></div></div>
+          <div class="card-head"><h3 id="aboutFeeTitle">Kuhusu Ada ya Uondoaji</h3></div>
+          <div class="feature-row"><div class="fic"><i data-lucide="percent"></i></div><div><b>Inatoka Commission Rules</b><span id="aboutFeeCopy">Ada inawekwa na Super Admin na inatumika kwenye server.</span></div></div>
           <div class="feature-row"><div class="fic"><i data-lucide="eye"></i></div><div><b>Ni Wazi Kabla ya Kuthibitisha</b><span>Kiasi cha ada kinaonekana kabla ya kubonyeza Thibitisha.</span></div></div>
           <div class="feature-row"><div class="fic"><i data-lucide="zap"></i></div><div><b>Hesabu kwa server</b><span>Ada inahesabiwa upya kwenye backend — si kutoka kwa browser peke yake.</span></div></div>
+          <p class="hint" style="margin-top:12px;"><a class="link" href="commission-rules.html">Badilisha asilimia kwenye Commission Rules →</a></p>
         </div>
       </div>
 
@@ -110,15 +95,34 @@
 <script src="../assets/js/theme.js"></script>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/auth.js"></script>
+<script src="../assets/js/sa-nav.js"></script>
 <script>
   const s = dimariaGuard();
+  if (s && s.role === 'superadmin') {
+    inviteesSaMountNav('wallet.html');
+  }
   if(s && s.role !== 'superadmin'){
     document.getElementById('consoleLabel').textContent = 'Business Owner Console';
-    document.querySelector('h1').nextElementSibling.textContent = 'Salio lako, uondoaji, na ada ya 5%';
     document.getElementById('walletBalanceLabel').textContent = 'Salio Lako';
   }
   const fmt = n => 'TZS ' + Number(n || 0).toLocaleString('en-US');
-  let feePercent = 5;
+  let feePercent = 6;
+  let withdrawMin = 5000;
+
+  function applyFeeLabels(){
+    document.getElementById('feePercent').textContent = feePercent + '%';
+    document.getElementById('feeLineLabel').textContent = 'Ada (' + feePercent + '%)';
+    document.getElementById('aboutFeeTitle').textContent = 'Kuhusu Ada ya ' + feePercent + '%';
+    document.getElementById('walletSub').textContent = 'Ada ' + feePercent + '% · Kiango cha chini TZS ' + Number(withdrawMin).toLocaleString('en-TZ');
+    document.getElementById('aboutFeeCopy').textContent = 'Ada ' + feePercent + '%, kiango cha chini TZS ' + Number(withdrawMin).toLocaleString('en-TZ') + '. Badilisha kwenye Commission Rules.';
+    const amt = document.getElementById('wdAmount');
+    if (amt && !amt.dataset.minSet) {
+      amt.min = String(withdrawMin);
+      amt.placeholder = String(withdrawMin);
+      amt.dataset.minSet = '1';
+    }
+  }
+
   function recalc(){
     const amt = parseFloat(document.getElementById('wdAmount').value) || 0;
     const fee = Math.round(amt * (feePercent / 100));
@@ -126,12 +130,23 @@
     document.getElementById('feeAmt').textContent = '− ' + fmt(fee);
     document.getElementById('netAmt').textContent = fmt(amt - fee);
   }
+
   async function loadWallet(){
     try{
+      // Public fees first so UI is never stuck on an old hardcoded %
+      try {
+        const fees = await dimariaApi.get('/fees');
+        feePercent = Number(fees.withdraw_fee_percent || feePercent);
+        withdrawMin = Number(fees.withdraw_min_tzs || withdrawMin);
+        applyFeeLabels();
+        recalc();
+      } catch (_e) {}
+
       const res = await dimariaApi.get('/wallet');
-      feePercent = Number(res.fee_percent || 5);
+      feePercent = Number(res.fee_percent || feePercent);
+      withdrawMin = Number(res.withdraw_min_tzs || withdrawMin);
+      applyFeeLabels();
       document.getElementById('walletBalance').textContent = fmt(res.balance);
-      document.getElementById('feePercent').textContent = feePercent + '%';
       document.getElementById('txCount').textContent = String((res.transactions || []).length);
       const body = document.getElementById('txBody');
       if(!(res.transactions || []).length){
@@ -157,6 +172,11 @@
     const btn = document.getElementById('wdBtn');
     const feedback = document.getElementById('wdFeedback');
     const amount = parseFloat(document.getElementById('wdAmount').value) || 0;
+    if (amount < withdrawMin) {
+      feedback.style.color = 'var(--danger)';
+      feedback.textContent = 'Kiango cha chini ni TZS ' + Number(withdrawMin).toLocaleString('en-TZ');
+      return;
+    }
     btn.disabled = true; feedback.textContent = 'Inashughulikia…'; feedback.style.color = 'var(--text-dim)';
     try{
       const res = await dimariaApi.post('/wallet/withdraw', {
@@ -173,6 +193,7 @@
       btn.disabled = false;
     }
   });
+  applyFeeLabels();
   recalc();
   loadWallet();
 </script>

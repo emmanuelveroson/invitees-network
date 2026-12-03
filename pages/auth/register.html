@@ -45,7 +45,7 @@
   </aside>
 
   <section class="auth-form-col">
-    <a class="auth-top-link" href="/"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Rudi mwanzo</a>
+    <a class="auth-top-link" href="../../"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Rudi mwanzo</a>
     <div class="theme-switch" style="position:absolute; top:24px; left:28px; z-index:2;">
       <div class="theme-dot" data-t="serengeti"></div><div class="theme-dot" data-t="usiku"></div><div class="theme-dot" data-t="anga"></div><div class="theme-dot" data-t="zanzibar"></div>
     </div>
@@ -55,11 +55,6 @@
 
       <h1>Fungua akaunti mpya</h1>
       <p class="lede">Fungua akaunti ya <b style="color:var(--text)">INVITEES NETWORK</b> — thibitisha namba na uanze kuendesha hotspot yako.</p>
-
-      <div class="role-tabs">
-        <div class="role-tab active" data-role="bizowner">Business Owner</div>
-        <div class="role-tab" data-role="reseller">Reseller / Muuza Vocha</div>
-      </div>
 
       <form id="registerForm" novalidate>
         <div class="field">
@@ -75,17 +70,8 @@
           <label>Jina la Biashara / Hotspot</label>
           <div class="input-wrap">
             <i data-lucide="building-2" class="lead-ic"></i>
-            <input class="input" type="text" name="business_name" placeholder="mfano: INVITEES">
+            <input class="input" type="text" name="business_name" placeholder="mfano: INVITEES" required>
           </div>
-        </div>
-
-        <div class="field" data-field="invite" style="display:none;">
-          <label>Invite / Tenant slug (si lazima)</label>
-          <div class="input-wrap">
-            <i data-lucide="link" class="lead-ic"></i>
-            <input class="input" type="text" name="invite_code" placeholder="mfano: mlimani-wifi">
-          </div>
-          <div class="muted" style="font-size:11px;margin-top:4px;">Reseller anaunganishwa kiotomatiki kwenye hotspot — jaza slug ikiwa kuna zaidi ya moja.</div>
         </div>
 
         <div class="field-row">
@@ -98,11 +84,12 @@
             <div class="field-error">Jaza namba sahihi.</div>
           </div>
           <div class="field">
-            <label>Email (si lazima)</label>
+            <label>Email</label>
             <div class="input-wrap">
               <i data-lucide="mail" class="lead-ic"></i>
-              <input class="input" type="email" name="email" placeholder="you@example.com" autocomplete="email">
+              <input class="input" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
             </div>
+            <div class="field-error">Email inahitajika — itatumika kuingia baadaye.</div>
           </div>
         </div>
 
@@ -130,14 +117,14 @@
 
         <label class="check-row" style="margin-bottom:22px;">
           <span class="checkbox" id="agreeTerms"><i data-lucide="check"></i></span>
-          <span>Nakubali <span class="link-accent">Vigezo na Masharti</span> pamoja na <span class="link-accent">Sera ya Faragha</span> ya INVITEES Wi-Fi.</span>
+          <span>Nakubali <a class="link-accent" href="../terms.html" target="_blank" rel="noopener">Vigezo na Masharti</a> pamoja na <a class="link-accent" href="../privacy.html" target="_blank" rel="noopener">Sera ya Faragha</a> ya INVITEES NETWORK.</span>
         </label>
 
         <button type="submit" class="btn btn-primary btn-block"><i data-lucide="user-plus" style="width:15px;height:15px"></i> Fungua Akaunti</button>
       </form>
 
       <div class="foot-switch">Tayari una akaunti? <span class="link-accent" onclick="location.href='login.html'">Ingia</span></div>
-      <div class="foot-switch" style="margin-top:8px; font-size:11.5px;">Wewe ni Agent (mfundi wa usakinishaji)? Akaunti za Agent zinaundwa na Super Admin — <span class="link-accent" onclick="location.href='login.html?role=installer'">ingia hapa</span> kwa Namba yako ya Rejea.</div>
+      <div class="foot-switch" style="margin-top:8px; font-size:11.5px;">Unataka kuwa Partner/Agent? <span class="link-accent" onclick="location.href='../../become-wakala'">Omba hapa</span> — Super Admin atakuidhinisha.</div>
     </div>
   </section>
 </div>

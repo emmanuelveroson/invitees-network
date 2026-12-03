@@ -88,10 +88,8 @@ final class AuthService
 
     public function register(array $data): array
     {
-        $role = $data['role'] ?? 'bizowner';
-        if (!in_array($role, ['bizowner', 'reseller'], true)) {
-            throw new RuntimeException('Self-registration is only for Business Owner or Reseller.');
-        }
+        // Public signup is always a business owner. Agents/resellers are created by admin.
+        $role = 'bizowner';
 
         $fullName = trim((string) ($data['full_name'] ?? ''));
         $phone = $this->normalizePhone((string) ($data['phone'] ?? ''));
@@ -99,8 +97,11 @@ final class AuthService
         $password = (string) ($data['password'] ?? '');
         $businessName = trim((string) ($data['business_name'] ?? ''));
 
-        if ($fullName === '' || $phone === '' || strlen($password) < 6) {
-            throw new RuntimeException('Full name, phone and password (min 6) are required.');
+        if ($fullName === '' || $phone === '' || $email === null || $email === '' || strlen($password) < 6) {
+            throw new RuntimeException('Full name, email, phone and password (min 6) are required.');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Enter a valid email address.');
         }
 
         $exists = $this->db->prepare('SELECT id FROM users WHERE phone = ? OR (email IS NOT NULL AND email = ?) LIMIT 1');
@@ -120,8 +121,15 @@ final class AuthService
                     'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit)
                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
                 );
-                $stmt->execute([$name, $slug, 'starter', 'active', null, 200, 1, 1, 2]);
+                $stmt->execute([$name, $slug, 'usage', 'active', null, 200, 1, 1, 2]);
                 $tenantId = (int) $this->db->lastInsertId();
+                $serviceFee = (new \DiMaria\Services\PlatformFees($this->db))->servicePercent();
+                try {
+                    $this->db->prepare('UPDATE tenants SET platform_commission_percent = ? WHERE id = ?')
+                        ->execute([$serviceFee, $tenantId]);
+                } catch (\Throwable $e) {
+                    // column may still be migrating
+                }
             } elseif ($role === 'reseller') {
                 // Auto-link reseller to invite tenant / default / first active tenant
                 $tenantId = $this->resolveResellerTenant($data);

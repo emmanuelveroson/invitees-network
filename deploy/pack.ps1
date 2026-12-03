@@ -3,7 +3,12 @@ $out = Join-Path $root 'invitees-network-deploy.zip'
 if (Test-Path $out) { Remove-Item $out -Force }
 $temp = Join-Path $env:TEMP ('invitees-pack-' + [guid]::NewGuid().ToString('n'))
 New-Item -ItemType Directory -Path $temp | Out-Null
-robocopy $root $temp /E /XD .git node_modules checks investigation.cany inbox app\node_modules /XF *.sqlite *.sqlite-journal feed.json usage.json craft.json invitees-network-deploy.zip .env | Out-Null
+
+# Exclude dumps, captures, git, node_modules, secrets
+robocopy $root $temp /E `
+  /XD .git node_modules checks investigation.cany inbox app\node_modules "WIFI BILLING SYSTEM 2026" capture agent-tools agent-transcripts `
+  /XF *.sqlite *.sqlite-journal feed.json usage.json craft.json invitees-network-deploy.zip .env build-activity.log *.apk `
+  | Out-Null
 
 # Enable subdirectory rewrite base for inviteescard.com/wifi
 $ht = Join-Path $temp '.htaccess'
@@ -13,7 +18,6 @@ if (Test-Path $ht) {
   Set-Content -Path $ht -Value $c -NoNewline
 }
 
-# Drop a production env template for the path install
 $envWifi = @"
 APP_NAME="INVITEES NETWORK"
 APP_URL=https://inviteescard.com/wifi
@@ -24,7 +28,7 @@ APP_KEY=change-me-to-a-long-random-string
 DB_DRIVER=mysql
 DB_HOST=localhost
 DB_PORT=3306
-DB_NAME=invitees
+DB_NAME=invitees_wifi
 DB_USER=
 DB_PASS=
 SESSION_NAME=invitees_sess
@@ -56,4 +60,5 @@ Set-Content -Path (Join-Path $temp '.env.wifi.example') -Value $envWifi
 
 Compress-Archive -Path (Join-Path $temp '*') -DestinationPath $out -Force
 Remove-Item $temp -Recurse -Force
-Write-Output "Created $out (RewriteBase /wifi enabled)"
+$size = (Get-Item $out).Length
+Write-Output "Created $out ($([math]::Round($size/1MB,1)) MB, RewriteBase /wifi enabled)"

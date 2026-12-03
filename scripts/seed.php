@@ -10,16 +10,12 @@ $plans = [
     ['business', 'Business', 25000, 280000, 400, 10, 10, 10],
     ['economic', 'Economic', 35000, 399000, 1000, 20, 16, 20],
 ];
-$planStmt = $pdo->prepare(
-    'INSERT OR IGNORE INTO plans (code, name, price_monthly, price_annual, customer_limit, router_limit, site_limit, staff_limit)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-);
-if (Database::driver() === 'mysql') {
-    $planStmt = $pdo->prepare(
-        'INSERT IGNORE INTO plans (code, name, price_monthly, price_annual, customer_limit, router_limit, site_limit, staff_limit)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    );
-}
+$planSql = Database::driver() === 'mysql'
+    ? 'INSERT IGNORE INTO plans (code, name, price_monthly, price_annual, customer_limit, router_limit, site_limit, staff_limit)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    : 'INSERT OR IGNORE INTO plans (code, name, price_monthly, price_annual, customer_limit, router_limit, site_limit, staff_limit)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
+$planStmt = $pdo->prepare($planSql);
 foreach ($plans as $p) {
     $planStmt->execute($p);
 }
@@ -35,7 +31,7 @@ $password = password_hash('Password1!', PASSWORD_DEFAULT);
 $pdo->prepare(
     'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash, phone_verified_at)
      VALUES (NULL, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
-)->execute(['superadmin', 'INVITEES Super Admin', 'admin@dimaria.wifi', '255700000001', $password]);
+)->execute(['superadmin', 'INVITEES Super Admin', 'emmanuelveroson@gmail.com', '255745745009', $password]);
 
 $pdo->prepare(
     'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit, wallet_balance)

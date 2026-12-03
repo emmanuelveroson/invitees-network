@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="invitees">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Settings — INVITEES NETWORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css">
+<link rel="stylesheet" href="../assets/css/app.css">
+<link rel="stylesheet" href="../assets/css/auth.css">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div class="nav-group-label">Platform</div>
+    <div data-sa-nav></div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div><h1>System Settings</h1><div class="sub">Integrations and platform configuration</div></div>
+      <div class="topbar-right">
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Billing model</h3></div>
+        <div id="feeBox" class="hint">Inapakia…</div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Integrations</h3></div>
+        <div id="integBox" class="hint">Inapakia…</div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>MikroTik auto-provision</h3></div>
+        <p class="hint">Set <code>MIKROTIK_HOST</code>, <code>MIKROTIK_USER</code>, and <code>MIKROTIK_PASS</code> in server <code>.env</code> to auto-register the core router and push the <b>invitees</b> hotspot profile. Leave blank until credentials are ready.</p>
+        <div id="mkBox" class="hint" style="margin-top:10px;">Checking…</div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js"></script>
+<script src="../assets/js/api.js"></script>
+<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/sa-nav.js"></script>
+<script>
+  dimariaGuard('superadmin');
+  inviteesSaMountNav('system-settings.html');
+  document.addEventListener('DOMContentLoaded', async ()=>{
+    try{
+      const fees = await dimariaApi.get('/admin/fees');
+      document.getElementById('feeBox').innerHTML =
+        `<div class="list-row"><div class="name">Service commission<div class="meta">Per successful transaction</div></div><b>${fees.service_fee_percent}%</b></div>` +
+        `<div class="list-row"><div class="name">Withdrawal fee<div class="meta">Per wallet cash-out</div></div><b>${fees.withdraw_fee_percent}%</b></div>` +
+        `<div class="list-row"><div class="name">Packages / subscriptions<div class="meta">Removed from product</div></div><span class="badge ok">Usage only</span></div>`;
+    }catch(e){ document.getElementById('feeBox').textContent = e.message||'Failed'; }
+    try{
+      const integ = await dimariaApi.get('/integrations/status');
+      const rows = [
+        ['SMS (RodSMS → Beem)', integ.sms],
+        ['Email (Resend)', integ.email],
+        ['Snippe', integ.snippe],
+        ['Hosting', integ.hosting],
+        ['MikroTik', integ.mikrotik || integ.router || null],
+      ];
+      document.getElementById('integBox').innerHTML = rows.map(([label, val])=>{
+        const ok = val && (val.configured === true || val.ok === true || (val.providers && val.providers.length) || val.provider);
+        const detail = val == null ? 'Not reported' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
+        return `<div class="list-row"><div class="name">${label}<div class="meta" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${detail}</div></div><span class="badge ${ok?'ok':'warn'}">${ok?'Ready':'Check'}</span></div>`;
+      }).join('');
+      const mk = integ.mikrotik || integ.router;
+      document.getElementById('mkBox').textContent = mk
+        ? JSON.stringify(mk)
+        : 'Host/pass not configured in integrations payload — set MIKROTIK_* in .env when ready.';
+    }catch(e){
+      document.getElementById('integBox').textContent = e.message||'Failed';
+      document.getElementById('mkBox').textContent = e.message||'Failed';
+    }
+  });
+</script>
+</body>
+</html>

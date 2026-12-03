@@ -116,6 +116,13 @@ final class SchemaMigrator
             UNIQUE (seller_id, tenant_id)
         )");
 
+        // VARCHAR key required for MySQL/MariaDB primary keys (TEXT PK needs key length).
+        self::exec($db, "CREATE TABLE IF NOT EXISTS platform_settings (
+            setting_key VARCHAR(64) NOT NULL PRIMARY KEY,
+            setting_value VARCHAR(255) NOT NULL,
+            updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+
         // Soft column adds (ignore failures if already present)
         $alters = [
             'ALTER TABLE users ADD COLUMN seller_balance REAL NOT NULL DEFAULT 0',
@@ -125,7 +132,7 @@ final class SchemaMigrator
             'ALTER TABLE vouchers ADD COLUMN minutes_bonus INTEGER NOT NULL DEFAULT 0',
             'ALTER TABLE payments ADD COLUMN sold_by INTEGER NULL',
             'ALTER TABLE payments ADD COLUMN note TEXT NULL',
-            'ALTER TABLE tenants ADD COLUMN platform_commission_percent REAL NOT NULL DEFAULT 10',
+            'ALTER TABLE tenants ADD COLUMN platform_commission_percent REAL NOT NULL DEFAULT 2',
             'ALTER TABLE routers ADD COLUMN ap_mac TEXT NULL',
             'ALTER TABLE routers ADD COLUMN ssid TEXT NULL',
             'ALTER TABLE routers ADD COLUMN radius_secret TEXT NULL',

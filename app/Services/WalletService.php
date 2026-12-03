@@ -44,7 +44,13 @@ final class WalletService
             throw new RuntimeException('Amount must be greater than zero.');
         }
 
-        $feePercent = (float) env('WALLET_WITHDRAW_FEE_PERCENT', 5);
+        $fees = new PlatformFees($this->db);
+        $min = $fees->withdrawMinTzs();
+        if ($amount < $min) {
+            throw new RuntimeException('Minimum withdrawal is TZS ' . number_format($min, 0, '.', ',') . '.');
+        }
+
+        $feePercent = $fees->withdrawPercent();
         $fee = round($amount * ($feePercent / 100), 2);
         $net = round($amount - $fee, 2);
 

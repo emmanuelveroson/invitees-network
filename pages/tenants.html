@@ -17,15 +17,13 @@
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
       <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
     </div>
-    <a class="nav-home-link" href="/"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-    <a class="nav-item" href="super-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item active" href="tenants.html"><i data-lucide="building-2"></i>Tenants / Agents</a>
-    <a class="nav-item" href="plans.html"><i data-lucide="layers"></i>Plans</a>
-    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support</a>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div class="nav-group-label">Platform</div>
+    <div data-sa-nav></div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Tenants / Agents</h1><div class="sub">All hotspot businesses on the platform</div></div>
+      <div><h1>Tenants</h1><div class="sub">All hotspot businesses on the platform · Agents live under Agents / Resellers</div></div>
       <div class="topbar-right">
         <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
         <div class="profile-menu">
@@ -37,7 +35,7 @@
     <div class="content">
       <div class="card">
         <table>
-          <thead><tr><th>Name</th><th>Slug</th><th>Plan</th><th>Status</th><th>Wallet</th><th>Trial ends</th></tr></thead>
+          <thead><tr><th>Name</th><th>Slug</th><th>Billing</th><th>Status</th><th>Wallet</th><th>Service fee</th></tr></thead>
           <tbody id="tenantRows"><tr><td colspan="6" class="hint">Inapakia…</td></tr></tbody>
         </table>
       </div>
@@ -48,8 +46,10 @@
 <script src="../assets/js/theme.js"></script>
 <script src="../assets/js/api.js"></script>
 <script src="../assets/js/auth.js"></script>
+<script src="../assets/js/sa-nav.js"></script>
 <script>
   dimariaGuard('superadmin');
+  inviteesSaMountNav('tenants.html');
   document.addEventListener('DOMContentLoaded', async ()=>{
     try{
       const res = await dimariaApi.get('/tenants');
@@ -60,10 +60,10 @@
         <tr>
           <td><b>${t.name}</b></td>
           <td class="mono">${t.slug}</td>
-          <td>${t.plan_code||'—'}</td>
+          <td>${t.plan_code==='usage'||!t.plan_code?'Usage fees':(t.plan_code||'—')}</td>
           <td><span class="badge ${t.status==='active'?'ok':(t.status==='trial'?'info':'warn')}">${t.status}</span></td>
           <td class="mono">TZS ${Number(t.wallet_balance||0).toLocaleString()}</td>
-          <td>${(t.trial_ends_at||'—').toString().slice(0,10)}</td>
+          <td>${Number(t.platform_commission_percent||2)}% svc</td>
         </tr>`).join('');
     }catch(e){
       document.getElementById('tenantRows').innerHTML = '<tr><td colspan="6" style="color:var(--danger)">'+(e.message||'Error')+'</td></tr>';

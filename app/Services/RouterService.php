@@ -163,7 +163,12 @@ final class RouterService
                 $port
             );
             $limit = $this->formatUptime($durationMinutes);
-            return $client->grantHotspotUser($username, $password, $limit, $mac, 'default', $comment);
+            $profile = 'invitees';
+            $ensured = $client->ensureInviteesUserProfile();
+            if (empty($ensured['ok'])) {
+                $profile = 'default';
+            }
+            return $client->grantHotspotUser($username, $password, $limit, $mac, $profile, $comment);
         }
 
         // Prefer online routers with credentials
@@ -181,9 +186,14 @@ final class RouterService
             }
             $client = $this->clientFor($router);
             $portal = app_url('/pages/portal.html?tenant_id=' . $tenantId);
-            // Best-effort walled garden
+            // Best-effort walled garden + invitees user profile/policy
             $client->pushHotspotDefaults($portal);
-            $res = $client->grantHotspotUser($username, $password, $limit, $mac, 'default', $comment);
+            $profile = 'invitees';
+            $ensured = $client->ensureInviteesUserProfile();
+            if (empty($ensured['ok'])) {
+                $profile = 'default';
+            }
+            $res = $client->grantHotspotUser($username, $password, $limit, $mac, $profile, $comment);
             if (!empty($res['ok'])) {
                 return $res + ['router_id' => (int) $router['id']];
             }

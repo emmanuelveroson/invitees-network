@@ -16,6 +16,7 @@ use DiMaria\Services\RouterService;
 use DiMaria\Services\SmsService;
 use DiMaria\Services\TenantScope;
 use DiMaria\Services\VoucherService;
+use DiMaria\Services\PlatformFees;
 use DiMaria\Services\WalletService;
 
 $allowOrigin = (string) env('APP_URL', '*');
@@ -188,6 +189,109 @@ try {
             Response::ok(['user' => $auth->publicUser($user), 'tenants' => $rows]);
         })(),
 
+        $path === '/admin/agents' && Request::method() === 'GET' => (function () use ($auth) {
+            $user = $auth->requireLogin('superadmin');
+            $stmt = Database::pdo()->query(
+                "SELECT id, tenant_id, role, full_name, email, phone, reference_number, commission_percent,
+                        seller_balance, is_active, is_locked, last_login_at, created_at
+                 FROM users
+                 WHERE role IN ('installer','reseller','manager')
+                 ORDER BY id DESC"
+            );
+            Response::ok(['user' => $auth->publicUser($user), 'agents' => $stmt->fetchAll()]);
+        })(),
+
+        $path === '/fees' && Request::method() === 'GET' => (function () {
+            $fees = (new PlatformFees())->all();
+            Response::ok($fees);
+        })(),
+
+        $path === '/admin/fees' && Request::method() === 'GET' => (function () use ($auth) {
+            $auth->requireLogin('superadmin');
+            $fees = (new PlatformFees())->all();
+            $avg = $fees['service_fee_percent'];
+            try {
+                $avg = (float) (Database::pdo()->query('SELECT AVG(platform_commission_percent) FROM tenants')->fetchColumn() ?: $avg);
+            } catch (\Throwable $e) {
+            }
+            Response::ok(array_merge($fees, [
+                'tenant_avg_service_fee' => round($avg, 2),
+            ]));
+        })(),
+
+        $path === '/admin/fees' && Request::method() === 'POST' => (function () use ($auth) {
+            $auth->requireLogin('superadmin');
+            $data = Request::json();
+            $service = array_key_exists('service_fee_percent', $data) ? (float) $data['service_fee_percent'] : null;
+            $withdraw = array_key_exists('withdraw_fee_percent', $data) ? (float) $data['withdraw_fee_percent'] : null;
+            $withdrawMin = array_key_exists('withdraw_min_tzs', $data) ? (float) $data['withdraw_min_tzs'] : null;
+            if ($service === null && $withdraw === null && $withdrawMin === null) {
+                Response::error('Provide service_fee_percent, withdraw_fee_percent and/or withdraw_min_tzs', 422);
+            }
+            try {
+                $fees = (new PlatformFees())->set($service, $withdraw, $withdrawMin);
+            } catch (\Throwable $e) {
+                Response::error($e->getMessage(), 422);
+            }
+            Response::ok($fees, 'Platform fees updated everywhere');
+        })(),
+
+        $path === '/admin/reports' && Request::method() === 'GET' => (function () use ($auth) {
+            $user = $auth->requireLogin('superadmin');
+            $pdo = Database::pdo();
+            $tenants = (int) $pdo->query('SELECT COUNT(*) FROM tenants')->fetchColumn();
+            $routers = (int) $pdo->query('SELECT COUNT(*) FROM routers')->fetchColumn();
+            $customers = (int) $pdo->query('SELECT COUNT(*) FROM customers')->fetchColumn();
+            $paymentsMonth = 0.0;
+            $paymentsCount = 0;
+            try {
+                $paymentsMonth = (float) $pdo->query(
+                    "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE status IN ('paid','completed') AND created_at >= date('now','start of month')"
+                )->fetchColumn();
+                $paymentsCount = (int) $pdo->query(
+                    "SELECT COUNT(*) FROM payments WHERE status IN ('paid','completed') AND created_at >= date('now','start of month')"
+                )->fetchColumn();
+            } catch (\Throwable $e) {
+                try {
+                    $paymentsMonth = (float) $pdo->query(
+                        "SELECT COALESCE(SUM(amount_tzs),0) FROM payments WHERE status IN ('paid','completed') AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')"
+                    )->fetchColumn();
+                    $paymentsCount = (int) $pdo->query(
+                        "SELECT COUNT(*) FROM payments WHERE status IN ('paid','completed') AND created_at >= DATE_FORMAT(NOW(), '%Y-%m-01')"
+                    )->fetchColumn();
+                } catch (\Throwable $e2) {
+                }
+            }
+            $walletSum = 0.0;
+            try {
+                $walletSum = (float) $pdo->query('SELECT COALESCE(SUM(wallet_balance),0) FROM tenants')->fetchColumn();
+            } catch (\Throwable $e) {
+            }
+            $ticketsOpen = 0;
+            try {
+                $ticketsOpen = (int) $pdo->query("SELECT COUNT(*) FROM tickets WHERE status IN ('open','pending','new')")->fetchColumn();
+            } catch (\Throwable $e) {
+            }
+            $fees = (new PlatformFees())->all();
+            $serviceFee = (float) $fees['service_fee_percent'];
+            $withdrawFee = (float) $fees['withdraw_fee_percent'];
+            Response::ok([
+                'user' => $auth->publicUser($user),
+                'report' => [
+                    'tenants' => $tenants,
+                    'routers' => $routers,
+                    'customers' => $customers,
+                    'payments_month_tzs' => $paymentsMonth,
+                    'payments_month_count' => $paymentsCount,
+                    'estimated_service_fee_month' => round($paymentsMonth * ($serviceFee / 100), 2),
+                    'wallet_balance_all' => $walletSum,
+                    'tickets_open' => $ticketsOpen,
+                    'service_fee_percent' => $serviceFee,
+                    'withdraw_fee_percent' => $withdrawFee,
+                ],
+            ]);
+        })(),
+
         $path === '/routers' && Request::method() === 'GET' => (function () use ($auth) {
             $user = $auth->requireLogin();
             $svc = new RouterService();
@@ -335,12 +439,39 @@ try {
 
         $path === '/wallet' && Request::method() === 'GET' => (function () use ($auth) {
             $user = $auth->requireLogin();
-            $tid = TenantScope::requireId($user);
+            $fees = (new PlatformFees())->all();
             $svc = new WalletService();
+            if (($user['role'] ?? '') === 'superadmin' && empty($user['tenant_id'])) {
+                $pdo = Database::pdo();
+                $balance = 0.0;
+                try {
+                    $balance = (float) $pdo->query('SELECT COALESCE(SUM(wallet_balance),0) FROM tenants')->fetchColumn();
+                } catch (\Throwable $e) {
+                }
+                $tx = [];
+                try {
+                    $tx = $pdo->query('SELECT * FROM wallet_transactions ORDER BY id DESC LIMIT 50')->fetchAll();
+                } catch (\Throwable $e) {
+                }
+                Response::ok([
+                    'balance' => $balance,
+                    'fee_percent' => (float) $fees['withdraw_fee_percent'],
+                    'service_fee_percent' => (float) $fees['service_fee_percent'],
+                    'withdraw_min_tzs' => (float) $fees['withdraw_min_tzs'],
+                    'payout_mode' => $fees['payout_mode'] ?? 'ledger',
+                    'transactions' => $tx,
+                    'scope' => 'platform',
+                ]);
+            }
+            $tid = TenantScope::requireId($user);
             Response::ok([
                 'balance' => $svc->balance($tid),
-                'fee_percent' => (float) env('WALLET_WITHDRAW_FEE_PERCENT', 5),
+                'fee_percent' => (float) $fees['withdraw_fee_percent'],
+                'service_fee_percent' => (float) $fees['service_fee_percent'],
+                'withdraw_min_tzs' => (float) $fees['withdraw_min_tzs'],
+                'payout_mode' => $fees['payout_mode'] ?? 'ledger',
                 'transactions' => $svc->history($tid),
+                'scope' => 'tenant',
             ]);
         })(),
 
@@ -349,9 +480,16 @@ try {
             if (!in_array($user['role'], ['bizowner', 'superadmin'], true)) {
                 Response::error('Forbidden', 403);
             }
-            $tid = TenantScope::requireId($user);
             $data = Request::json();
             $svc = new WalletService();
+            if (($user['role'] ?? '') === 'superadmin') {
+                $tid = (int) ($data['tenant_id'] ?? 0);
+                if ($tid <= 0) {
+                    Response::error('Super Admin must pass tenant_id to withdraw for a business wallet.', 422);
+                }
+            } else {
+                $tid = TenantScope::requireId($user);
+            }
             $result = $svc->withdraw($tid, (float) ($data['amount'] ?? 0), (int) $user['id'], (string) ($data['note'] ?? ''));
             Response::ok(['data' => $result], 'Withdrawal recorded');
         })(),

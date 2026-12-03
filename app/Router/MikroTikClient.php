@@ -129,12 +129,46 @@ final class MikroTikClient
         }
     }
 
+    /**
+     * Ensure hotspot user profile "invitees" exists (shared-users=1).
+     * This is the profile/policy assigned to voucher sessions.
+     */
+    public function ensureInviteesUserProfile(): array
+    {
+        try {
+            $this->connect();
+            $existing = $this->query('/ip/hotspot/user/profile/print', ['?name=invitees']);
+            if ($existing) {
+                $id = (string) ($existing[0]['.id'] ?? '');
+                if ($id !== '') {
+                    $this->write('/ip/hotspot/user/profile/set', [
+                        '=.id=' . $id,
+                        '=shared-users=1',
+                        '=transparent-proxy=yes',
+                    ]);
+                }
+                return ['ok' => true, 'message' => 'invitees user profile ready', 'profile' => 'invitees'];
+            }
+            $this->write('/ip/hotspot/user/profile/add', [
+                '=name=invitees',
+                '=shared-users=1',
+                '=transparent-proxy=yes',
+                '=comment=INVITEES NETWORK vouchers',
+            ]);
+            return ['ok' => true, 'message' => 'invitees user profile created', 'profile' => 'invitees'];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'message' => $e->getMessage(), 'profile' => 'default'];
+        } finally {
+            $this->disconnect();
+        }
+    }
+
     /** @return array{ok:bool,message:string} */
     public function pushHotspotDefaults(string $portalUrl): array
     {
         try {
             $this->connect();
-            // Ensure a profile exists; set login-by http-chap,http-pap if possible
+            // Ensure server profile exists; set login-by http-chap,http-pap if possible
             $profiles = $this->query('/ip/hotspot/profile/print', ['?name=default']);
             if ($profiles) {
                 $id = (string) ($profiles[0]['.id'] ?? '');
@@ -145,6 +179,20 @@ final class MikroTikClient
                         // Some ROS versions accept login-by; ignore failure via soft catch below
                     ]);
                 }
+            }
+            // Hotspot *user* profile / policy for vouchers
+            try {
+                $up = $this->query('/ip/hotspot/user/profile/print', ['?name=invitees']);
+                if (!$up) {
+                    $this->write('/ip/hotspot/user/profile/add', [
+                        '=name=invitees',
+                        '=shared-users=1',
+                        '=transparent-proxy=yes',
+                        '=comment=INVITEES NETWORK vouchers',
+                    ]);
+                }
+            } catch (\Throwable $ignored) {
+                // Older RouterOS builds may differ; vouchers can still use "default"
             }
             // Walled garden for portal host
             $host = parse_url($portalUrl, PHP_URL_HOST) ?: '';
@@ -158,7 +206,7 @@ final class MikroTikClient
                     ]);
                 }
             }
-            return ['ok' => true, 'message' => 'Hotspot defaults applied (walled garden + profile touch)'];
+            return ['ok' => true, 'message' => 'Hotspot defaults applied (walled garden + invitees profile)'];
         } catch (\Throwable $e) {
             return ['ok' => false, 'message' => $e->getMessage()];
         } finally {

@@ -57,9 +57,17 @@ final class CommissionService
         if ($amount <= 0) {
             return null;
         }
-        $t = $this->db->prepare('SELECT platform_commission_percent FROM tenants WHERE id = ?');
-        $t->execute([$tenantId]);
-        $platformPct = (float) ($t->fetchColumn() ?: 10);
+        $platformPct = (new PlatformFees($this->db))->servicePercent();
+        try {
+            $t = $this->db->prepare('SELECT platform_commission_percent FROM tenants WHERE id = ?');
+            $t->execute([$tenantId]);
+            $tenantPct = $t->fetchColumn();
+            if ($tenantPct !== false && $tenantPct !== null && (float) $tenantPct > 0) {
+                $platformPct = (float) $tenantPct;
+            }
+        } catch (\Throwable $e) {
+            // use platform default
+        }
 
         // Platform cut from tenant wallet already credited full amount — debit platform commission to invoice seller or platform ledger
         $platformCut = round($amount * ($platformPct / 100), 2);

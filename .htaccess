@@ -3,15 +3,29 @@ RewriteEngine On
 # Leave commented for root installs (Render / local).
 # RewriteBase /wifi/
 
+# Prefer app shell over any stale root stubs
+DirectoryIndex app/dist/index.html index.html
+
+# Stop browsers/CDNs from keeping the old Card-site redirect stub
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html)?$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+  </FilesMatch>
+  Header always set Cache-Control "no-store, no-cache, must-revalidate, max-age=0" "expr=%{REQUEST_URI} =~ m#/wifi/?$#"
+</IfModule>
+
 # Prefer HTTPS when available (RodLine / cPanel)
 RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !=https
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# Existing files/dirs
-RewriteCond %{REQUEST_FILENAME} -f [OR]
+# Existing files/dirs (except bare directory — rewrite to SPA)
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
 RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_URI} !/$
 RewriteRule ^ - [L]
 
 # API
@@ -22,5 +36,5 @@ RewriteRule ^(styles\.css|app\.js|brand-mark\.svg|brand-mark\.png|invitees-netwo
 RewriteRule ^(pricing|become-wakala|about|contact|login)/?$ app/dist/$1/index.html [L]
 RewriteRule ^$ app/dist/index.html [L]
 
-# Fallback
-RewriteRule ^ index.html [L]
+# Fallback SPA shell
+RewriteRule ^ app/dist/index.html [L]

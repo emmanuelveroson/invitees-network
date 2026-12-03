@@ -262,12 +262,9 @@
     if(!form) return;
     form.addEventListener("submit", async (e)=>{
       e.preventDefault();
-      const role = activeRole();
       const idField = form.querySelector("[name='identifier']");
       const passField = form.querySelector("[name='password']");
-      const refField = form.querySelector("[name='reference_number']");
       const fields = [idField, passField];
-      if(role === "installer" && refField) fields.push(refField);
       let ok = true;
       fields.forEach(f=>{
         const wrap = f.closest(".field");
@@ -276,24 +273,22 @@
       });
       if(!ok) return;
 
-      const meta = ROLES[role] || ROLES.bizowner;
       const btn = form.querySelector("button[type=submit]");
-      setBusy(btn, role === "installer" ? "Inathibitisha Namba ya Rejea…" : "Inaingia…");
+      setBusy(btn, "Inaingia…");
 
       try{
         if(apiReady()){
           const res = await dimariaApi.login({
             identifier: idField.value.trim(),
             password: passField.value,
-            role,
-            reference_number: refField ? refField.value.trim() : null,
           });
-          mirrorUser(res.user);
-        } else {
-          const session = { role, name: idField.value.split("@")[0] || meta.who, initials: meta.initials, who: meta.who };
-          if(role === "installer" && refField) session.refNumber = refField.value.trim().toUpperCase();
-          setSession(session);
+          const session = mirrorUser(res.user);
+          const meta = ROLES[session.role] || ROLES.bizowner;
+          location.href = meta.dash;
+          return;
         }
+        const meta = ROLES.bizowner;
+        setSession({ role: "bizowner", name: idField.value.split("@")[0] || meta.who, initials: meta.initials, who: meta.who });
         location.href = meta.dash;
       }catch(err){
         btn.disabled = false;
@@ -309,7 +304,7 @@
     if(!form) return;
     form.addEventListener("submit", async (e)=>{
       e.preventDefault();
-      const role = activeRole();
+      const role = "bizowner";
       const required = form.querySelectorAll("[required]");
       let ok = true;
       required.forEach(f=>{
@@ -338,7 +333,6 @@
             role,
             full_name: form.querySelector("[name='full_name']").value,
             business_name: (form.querySelector("[name='business_name']")||{}).value || "",
-            invite_code: (form.querySelector("[name='invite_code']")||{}).value || "",
             phone,
             email: (form.querySelector("[name='email']")||{}).value || "",
             password: pw.value,
