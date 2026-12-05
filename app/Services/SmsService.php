@@ -101,7 +101,11 @@ final class SmsService
     }
 
     /**
-     * Send OTP SMS and optional branded email in parallel.
+     * Send OTP via email and/or SMS.
+     *
+     * Modes:
+     * - parallel: SMS + email together (login/reset)
+     * - email_first: email first; SMS only if email fails or is unavailable (signup)
      *
      * @param array{subject:string,html:string,text:string}|null $emailTpl
      * @return array{sms:array,email:?array}
@@ -111,14 +115,84 @@ final class SmsService
         string $code,
         string $purpose = 'signup',
         ?string $email = null,
-        ?array $emailTpl = null
+        ?array $emailTpl = null,
+        string $mode = 'parallel'
     ): array {
         $mins = (int) env('OTP_TTL_MINUTES', 10);
         $msg = "INVITEES NETWORK OTP: {$code}. Valid for {$mins} minutes. Do not share this code.";
         $phone = $this->normalizePhone($phone);
+        $email = $email !== null ? trim($email) : '';
+        $mode = strtolower(trim($mode));
+        if ($mode !== 'email_first') {
+            $mode = 'parallel';
+        }
 
-        $smsJob = null;
-        $mailJob = null;
+        if ($mode === 'email_first') {
+            return $this->sendOtpEmailFirst($phone, $code, $purpose, $email, $emailTpl, $msg);
+        }
+
+        return $this->sendOtpParallel($phone, $code, $purpose, $email, $emailTpl, $msg);
+    }
+
+    /**
+     * Signup path: prefer email; fall back to SMS only when email fails.
+     *
+     * @param array{subject:string,html:string,text:string}|null $emailTpl
+     * @return array{sms:array,email:?array}
+     */
+    private function sendOtpEmailFirst(
+        string $phone,
+        string $code,
+        string $purpose,
+        string $email,
+        ?array $emailTpl,
+        string $msg
+    ): array {
+        $sms = ['ok' => false, 'provider' => null, 'attempts' => [], 'skipped' => true];
+        $mail = null;
+        $emailOk = false;
+
+        if ($email !== '' && is_array($emailTpl)) {
+            $mail = (new MailService())->send(
+                $email,
+                (string) ($emailTpl['subject'] ?? 'INVITEES NETWORK OTP'),
+                (string) ($emailTpl['html'] ?? ''),
+                (string) ($emailTpl['text'] ?? null)
+            );
+            $emailOk = !empty($mail['ok']);
+        } else {
+            $mail = [
+                'ok' => false,
+                'message' => $email === '' ? 'No email on account' : 'Email template missing',
+            ];
+        }
+
+        // SMS only if email did not succeed
+        if (!$emailOk) {
+            $sms = $this->send($phone, $msg, [
+                'otp' => true,
+                'sms_type' => 'otp',
+                'idempotency_key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+                'timeout' => 12,
+            ]);
+            unset($sms['skipped']);
+        }
+
+        return ['sms' => $sms, 'email' => $mail];
+    }
+
+    /**
+     * @param array{subject:string,html:string,text:string}|null $emailTpl
+     * @return array{sms:array,email:?array}
+     */
+    private function sendOtpParallel(
+        string $phone,
+        string $code,
+        string $purpose,
+        string $email,
+        ?array $emailTpl,
+        string $msg
+    ): array {
         $provider = null;
         foreach ($this->buildProviders() as $p) {
             if ($p->configured() && $p->name() === 'rodsms') {
@@ -155,7 +229,6 @@ final class SmsService
             $map[] = 'sms';
         }
 
-        $email = $email !== null ? trim($email) : '';
         $apiKey = trim((string) env('RESEND_API_KEY', ''));
         if ($email !== '' && $apiKey !== '' && is_array($emailTpl)) {
             $fromEmail = (string) env('MAIL_FROM', 'noreply@inviteescard.com');
@@ -190,7 +263,6 @@ final class SmsService
                 if ($kind === 'sms') {
                     $ok = $res['ok'] && (($res['json']['success'] ?? false) === true);
                     if (!$ok) {
-                        // Fallback host if www endpoint fails
                         $fallback = $provider->send($phone, $msg, [
                             'otp' => true,
                             'sms_type' => 'otp',
@@ -231,7 +303,6 @@ final class SmsService
                 }
             }
         } else {
-            // Fallbacks: dry-run SMS and/or sequential helpers
             $sms = $this->send($phone, $msg, [
                 'otp' => true,
                 'sms_type' => 'otp',
@@ -247,7 +318,6 @@ final class SmsService
             }
         }
 
-        // If RodSMS parallel path failed to configure but another provider exists, use sequential SMS.
         if (empty($sms['ok']) && $provider && !($provider instanceof \DiMaria\Sms\RodSmsProvider)) {
             $sms = $this->send($phone, $msg, [
                 'otp' => true,

@@ -352,6 +352,7 @@
           email_hint: d.email_hint || (pending && pending.email_hint) || null,
           channels: d.channels || [],
           sms_ok: !!d.sms_ok,
+          sms_skipped: !!d.sms_skipped,
           email_ok: !!d.email_ok,
           otp_demo: d.otp_demo || null,
           ctx: purpose,
@@ -360,10 +361,12 @@
         if(lede){
           const phoneHint = d.phone_hint || phone || "namba yako";
           const emailHint = d.email_hint || null;
-          if(d.sms_ok && d.email_ok){
-            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>SMS</b> (<b>'+phoneHint+'</b>) na <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+'. Angalia spam folder pia.';
+          if(purpose === "signup" && d.email_ok && (d.sms_skipped || !d.sms_ok)){
+            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+'. Angalia inbox/Spam.';
+          } else if(d.email_ok && d.sms_ok){
+            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+' na <b>SMS</b> (<b>'+phoneHint+'</b>).';
           } else if(d.sms_ok){
-            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>SMS</b> kwenda <b>'+phoneHint+'</b>.';
+            lede.innerHTML = 'Email haikufanikiwa — tumetuma msimbo tena kwa <b>SMS</b> kwenda <b>'+phoneHint+'</b>.';
           } else if(d.email_ok){
             lede.innerHTML = 'Tumetuma msimbo tena kwa <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+'. Angalia inbox/spam.';
           } else {
@@ -486,6 +489,7 @@
             email_hint: res.data.email_hint || null,
             channels: res.data.channels || [],
             sms_ok: !!res.data.sms_ok,
+            sms_skipped: !!res.data.sms_skipped,
             email_ok: !!res.data.email_ok,
             name: form.querySelector("[name='full_name']").value,
             otp_demo: res.data.otp_demo || null,
@@ -551,9 +555,24 @@
     if(lede && (ctx === "login" || ctx === "signup" || ctx === "reset")){
       const phoneHint = (pending && pending.phone_hint) || qs("phone") || "namba yako";
       const emailHint = (pending && pending.email_hint) || null;
-      const smsOk = pending ? (pending.sms_ok === true || (pending.channels||[]).includes("sms")) : true;
+      const smsOk = pending ? (pending.sms_ok === true || (pending.channels||[]).includes("sms")) : false;
       const emailOk = pending ? (pending.email_ok === true || (pending.channels||[]).includes("email")) : false;
-      if(smsOk && emailOk){
+      const smsSkipped = pending ? !!pending.sms_skipped : false;
+      if(ctx === "signup"){
+        if(emailOk && (smsSkipped || !smsOk)){
+          lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b>' + (emailHint ? ' (<b>' + emailHint + '</b>)' : '')
+            + '. Angalia inbox na <b>Spam</b>.';
+        } else if(emailOk && smsOk){
+          lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b>' + (emailHint ? ' (<b>' + emailHint + '</b>)' : '')
+            + ' na backup <b>SMS</b> (<b id="phoneShown">' + phoneHint + '</b>).';
+        } else if(!emailOk && smsOk){
+          lede.innerHTML = 'Email haikufanikiwa — tumetuma msimbo kwa <b>SMS</b> kwenda <b id="phoneShown">' + phoneHint + '</b>.';
+        } else if(pending){
+          lede.innerHTML = 'Hatukuweza kutuma OTP kwa email wala SMS. Bonyeza <b>Tuma tena msimbo</b>.';
+        } else {
+          lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b> yako. Angalia inbox na Spam.';
+        }
+      } else if(smsOk && emailOk){
         lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 kwa <b>SMS</b> (<b id="phoneShown">' + phoneHint + '</b>) na <b>email</b>'
           + (emailHint ? ' (<b>' + emailHint + '</b>)' : '') + '. Angalia SMS, inbox, na spam.';
       } else if(smsOk && !emailOk){

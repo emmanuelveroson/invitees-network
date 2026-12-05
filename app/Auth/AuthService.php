@@ -429,20 +429,24 @@ final class AuthService
             $this->maskPhone($phone),
             $email ? $this->maskEmail($email) : null
         );
-        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, $purpose, $email, $tpl);
+        // Signup: email first, SMS only if email fails. Login/reset: both channels.
+        $mode = $purpose === 'signup' ? 'email_first' : 'parallel';
+        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, $purpose, $email, $tpl, $mode);
         $sms = $bundle['sms'] ?? ['ok' => false];
         $smsOk = !empty($sms['ok']) && empty($sms['dry_run']);
         $emailOk = !empty($bundle['email']['ok']);
+        $smsSkipped = !empty($sms['skipped']);
         return [
             'phone' => $phone,
             'phone_hint' => $this->maskPhone($phone),
             'email_hint' => $email ? $this->maskEmail($email) : null,
             'channels' => array_values(array_filter([
-                $smsOk ? 'sms' : null,
                 $emailOk ? 'email' : null,
+                $smsOk ? 'sms' : null,
             ])),
             'sms_provider' => $sms['provider'] ?? null,
             'sms_ok' => $smsOk,
+            'sms_skipped' => $smsSkipped,
             'email_ok' => $emailOk,
             'delivery_ok' => $smsOk || $emailOk,
             'otp_demo' => ((bool) env('APP_DEBUG', false) && !$smsOk && !$emailOk) ? $code : null,
