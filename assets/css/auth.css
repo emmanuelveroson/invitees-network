@@ -23,7 +23,12 @@ body.auth-fintech{
 .auth-side{
   position:relative; overflow:hidden; padding:44px 46px;
   display:flex; flex-direction:column; justify-content:space-between;
-  background:linear-gradient(180deg, #1E3A8A 0%, #152C6B 100%);
+  background:
+    linear-gradient(180deg, rgba(15, 23, 42, .58) 0%, rgba(8, 12, 24, .78) 100%),
+    var(--fintech-photo, url("../brand/auth-bg.jpg"));
+  background-size:cover;
+  background-position:center 22%;
+  background-repeat:no-repeat;
   color:#F8FAFC;
   border-right:1px solid rgba(255,255,255,.08);
 }
@@ -48,7 +53,7 @@ body.auth-fintech{
 .auth-form-col{
   display:flex; align-items:center; justify-content:center;
   padding:40px 24px; position:relative; overflow:hidden; min-width:0;
-  background:rgba(243,244,246,.78);
+  background:rgba(243,244,246,.62);
 }
 .auth-card{
   width:100%; max-width:426px; position:relative; z-index:2;

@@ -5,10 +5,10 @@
 <title>System Settings  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261205ui">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="ops-body">
@@ -35,9 +35,10 @@
       <div class="topbar-left">
         <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
         <div><h1>System Settings</h1><div class="sub">Integrations and platform configuration</div></div>
+      </div>
       <div class="topbar-right">
         <div class="profile-menu">
-          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div></div>
+          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
           <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
         </div>
       </div>
@@ -67,6 +68,16 @@
         <p id="securityMsg" class="hint" style="margin-top:10px;"></p>
       </div>
       <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Captive portal · Promo editing</h3></div>
+        <p class="hint">Control whether business owners and managers can create or change daily portal promos. Super Admin can always edit.</p>
+        <label class="check-row" style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+          <input type="checkbox" id="tenantPromoEdit" />
+          <span>Allow tenants / business owners to edit portal promos</span>
+        </label>
+        <button class="btn btn-primary" id="savePromoPermBtn" type="button" style="margin-top:12px;">Save promo permission</button>
+        <p id="promoPermMsg" class="hint" style="margin-top:10px;"></p>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
         <div class="card-head"><h3>Database backups</h3></div>
         <p class="hint">Create an on-server backup under storage/backups. Download copies for off-site storage.</p>
         <button class="btn btn-primary" id="backupBtn" type="button" style="margin-top:12px;">Create backup now</button>
@@ -93,14 +104,14 @@
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js?v=20261204wg"></script>
-<script src="../assets/js/api.js?v=20261204wg"></script>
-<script src="../assets/js/auth.js?v=20261204wg"></script>
-<script src="../assets/js/role-shell.js?v=20261204wg"></script>
-<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
-<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
-<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
-<script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/theme.js?v=20261205mobile"></script>
+<script src="../assets/js/api.js?v=20261205mobile"></script>
+<script src="../assets/js/auth.js?v=20261205sess"></script>
+<script src="../assets/js/role-shell.js?v=20261205mobile"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205mobile"></script>
+<script src="../assets/js/owner-nav.js?v=20261205mobile"></script>
+<script src="../assets/js/sa-nav.js?v=20261205mobile"></script>
+<script src="../assets/js/shell-mobile.js?v=20261205mobile"></script>
 <script>
   dimariaGuard('superadmin');
   inviteesSaMountNav('system-settings.html');
@@ -131,6 +142,7 @@
         `<div class="list-row"><div class="name">Payout mode<div class="meta">Wallet cash-out rail</div></div><b>${fees.payout_mode||'auto'}</b></div>` +
         `<div class="list-row"><div class="name">Packages / subscriptions<div class="meta">Removed from product</div></div><span class="badge ok">Usage only</span></div>`;
       document.getElementById('requireOtpLogin').checked = !!fees.require_otp_login;
+      document.getElementById('tenantPromoEdit').checked = fees.tenant_promo_edit !== false;
     }catch(e){ document.getElementById('feeBox').textContent = e.message||'Failed'; }
     try{
       const rec = await dimariaApi.get('/admin/reconcile');
@@ -195,6 +207,18 @@
       await dimariaApi.post('/admin/fees', { require_otp_login: !!document.getElementById('requireOtpLogin').checked });
       msg.style.color = 'var(--success)';
       msg.textContent = 'Security settings saved.';
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Save failed';
+    }
+  });
+  document.getElementById('savePromoPermBtn')?.addEventListener('click', async ()=>{
+    const msg = document.getElementById('promoPermMsg');
+    msg.textContent = 'Saving…'; msg.style.color = '';
+    try{
+      await dimariaApi.post('/admin/fees', { tenant_promo_edit: !!document.getElementById('tenantPromoEdit').checked });
+      msg.style.color = 'var(--success)';
+      msg.textContent = 'Promo permission saved.';
     }catch(e){
       msg.style.color = 'var(--danger)';
       msg.textContent = e.message || 'Save failed';

@@ -37,7 +37,9 @@
   const managerNav = [
     { label: "NETWORK", items: [
       { href: "manager.html", icon: "layout-dashboard", label: "Dashboard" },
+      { href: "packages-manage.html", icon: "boxes", label: "Packages" },
       { href: "vouchers.html", icon: "ticket", label: "Vouchers" },
+      { href: "portal-settings.html", icon: "megaphone", label: "Portal & Promos" },
       { href: "router-health.html", icon: "router", label: "Routers" },
       { href: "support.html", icon: "life-buoy", label: "Support" },
     ]},
@@ -105,6 +107,9 @@
 
     if (window.lucide) lucide.createIcons();
     document.body.classList.add("inv-dash-ready");
+    if (typeof window.inviteesShellMobileRefresh === "function") {
+      window.inviteesShellMobileRefresh();
+    }
     if (typeof window.inviteesMotionInit === "function") {
       window.inviteesMotionInit(document);
     }

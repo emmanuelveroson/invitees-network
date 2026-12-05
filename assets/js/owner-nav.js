@@ -13,7 +13,7 @@
         { href: "packages-manage.html", icon: "boxes", label: "Packages" },
         { href: "vouchers.html", icon: "ticket", label: "Vouchers" },
         { href: "sellers.html", icon: "handshake", label: "Sellers" },
-        { href: "portal-settings.html", icon: "settings", label: "Portal settings" },
+        { href: "portal-settings.html", icon: "megaphone", label: "Portal & Promos" },
         { href: "portal.html", icon: "monitor-smartphone", label: "Captive Portal" },
       ],
     },

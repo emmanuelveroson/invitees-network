@@ -37,12 +37,25 @@ final class AuthService
         if (!$id) {
             return null;
         }
-        $stmt = $this->db->prepare(
-            'SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active, otp_login_enabled
-             FROM users WHERE id = ? LIMIT 1'
-        );
-        $stmt->execute([(int) $id]);
-        $user = $stmt->fetch();
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active, otp_login_enabled
+                 FROM users WHERE id = ? LIMIT 1'
+            );
+            $stmt->execute([(int) $id]);
+            $user = $stmt->fetch();
+        } catch (\Throwable $e) {
+            // Mid-migrate hosts may lack otp_login_enabled — never kill the session for that.
+            $stmt = $this->db->prepare(
+                'SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active
+                 FROM users WHERE id = ? LIMIT 1'
+            );
+            $stmt->execute([(int) $id]);
+            $user = $stmt->fetch();
+            if (is_array($user)) {
+                $user['otp_login_enabled'] = ($user['role'] ?? '') === 'superadmin' ? 1 : 0;
+            }
+        }
         if (!$user || !(int) $user['is_active']) {
             $this->logout();
             return null;
@@ -128,23 +141,20 @@ final class AuthService
         }
 
         $code = $this->otp->issue($phone, 'login', (int) $user['id']);
-        $sms = $this->sms->sendOtp($phone, $code, 'login');
-        $smsOk = (bool) ($sms['ok'] ?? false);
+        $mins = (int) env('OTP_TTL_MINUTES', 10);
+        $tpl = \DiMaria\Services\EmailTemplate::otp(
+            'login',
+            $code,
+            $mins,
+            $this->maskPhone($phone),
+            $email ? $this->maskEmail($email) : null
+        );
 
-        $emailOk = false;
-        if ($email) {
-            $mins = (int) env('OTP_TTL_MINUTES', 10);
-            $html = '<p>Your INVITEES NETWORK login code is:</p>'
-                . '<p style="font-size:28px;font-weight:800;letter-spacing:4px;">' . htmlspecialchars($code) . '</p>'
-                . '<p>Valid for ' . $mins . ' minutes. Do not share this code.</p>';
-            $mail = $this->mail->send(
-                $email,
-                'INVITEES NETWORK login OTP',
-                $html,
-                "INVITEES NETWORK OTP: {$code}. Valid for {$mins} minutes."
-            );
-            $emailOk = !empty($mail['ok']);
-        }
+        // Send SMS + email together so login OTP is not blocked by slow sequential APIs.
+        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, 'login', $email, $tpl);
+        $sms = $bundle['sms'] ?? ['ok' => false];
+        $smsOk = (bool) ($sms['ok'] ?? false);
+        $emailOk = !empty($bundle['email']['ok']);
 
         if (!$smsOk && !$emailOk) {
             throw new RuntimeException(
@@ -323,15 +333,24 @@ final class AuthService
 
     private function issueSignupOtp(int $userId, string $phone, string $role): array
     {
+        $phone = $this->normalizePhone($phone);
+        $stmt = $this->db->prepare('SELECT email FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$userId]);
+        $email = trim((string) ($stmt->fetchColumn() ?: '')) ?: null;
         $code = $this->otp->issue($phone, 'signup', $userId);
-        $sms = $this->sms->sendOtp($phone, $code, 'signup');
+        $mins = (int) env('OTP_TTL_MINUTES', 10);
+        $tpl = \DiMaria\Services\EmailTemplate::otp('signup', $code, $mins, $this->maskPhone($phone), $email ? $this->maskEmail($email) : null);
+        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, 'signup', $email, $tpl);
+        $sms = $bundle['sms'] ?? ['ok' => false];
         return [
             'user_id' => $userId,
             'phone' => $phone,
+            'phone_hint' => $this->maskPhone($phone),
             'role' => $role,
             'sms_provider' => $sms['provider'] ?? null,
             'sms_ok' => (bool) ($sms['ok'] ?? false),
-            'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
+            'email_ok' => !empty($bundle['email']['ok']),
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && empty($sms['ok']) && empty($bundle['email']['ok']))
                 ? $code
                 : null,
         ];
@@ -340,6 +359,22 @@ final class AuthService
     public function verifyOtp(string $phone, string $code, string $purpose): array
     {
         $phone = $this->normalizePhone($phone);
+        // Prefer the phone stored at OTP issue time (never trust masked UI hints).
+        if ($purpose === 'login') {
+            $pendingPhone = $this->normalizePhone((string) ($_SESSION['pending_login_phone'] ?? ''));
+            if ($pendingPhone !== '') {
+                $phone = $pendingPhone;
+            }
+        } elseif ($purpose === 'reset') {
+            $pendingPhone = $this->normalizePhone((string) ($_SESSION['pending_reset_phone'] ?? ''));
+            if ($pendingPhone !== '') {
+                $phone = $pendingPhone;
+            }
+        }
+        if ($phone === '' || str_contains($phone, '*')) {
+            throw new RuntimeException('Login session expired. Sign in again.');
+        }
+
         $ok = $this->otp->verify($phone, $code, $purpose);
         if (!$ok) {
             throw new RuntimeException('Invalid or expired OTP.');
@@ -397,14 +432,26 @@ final class AuthService
             // Do not leak existence
             return ['phone' => $identifier];
         }
-        $phone = (string) $user['phone'];
+        $phone = $this->normalizePhone((string) $user['phone']);
+        $email = trim((string) ($user['email'] ?? '')) ?: null;
         $code = $this->otp->issue($phone, 'reset', (int) $user['id']);
-        $sms = $this->sms->sendOtp($phone, $code, 'reset');
+        $mins = (int) env('OTP_TTL_MINUTES', 10);
+        $tpl = \DiMaria\Services\EmailTemplate::otp('reset', $code, $mins, $this->maskPhone($phone), $email ? $this->maskEmail($email) : null);
+        $_SESSION['pending_reset_phone'] = $phone;
+        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, 'reset', $email, $tpl);
+        $sms = $bundle['sms'] ?? ['ok' => false];
         return [
             'phone' => $phone,
+            'phone_hint' => $this->maskPhone($phone),
+            'email_hint' => $email ? $this->maskEmail($email) : null,
+            'channels' => array_values(array_filter([
+                !empty($sms['ok']) ? 'sms' : null,
+                !empty($bundle['email']['ok']) ? 'email' : null,
+            ])),
             'sms_provider' => $sms['provider'] ?? null,
             'sms_ok' => (bool) ($sms['ok'] ?? false),
-            'otp_demo' => ((bool) env('APP_DEBUG', false) && (empty($sms['provider']) || empty($sms['ok'])))
+            'email_ok' => !empty($bundle['email']['ok']),
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && empty($sms['ok']) && empty($bundle['email']['ok']))
                 ? $code
                 : null,
         ];
@@ -480,11 +527,17 @@ final class AuthService
 
     private function establishSession(array $user): void
     {
-        session_regenerate_id(true);
+        // Prefer soft regenerate — delete_old=true can drop the cookie on some LiteSpeed hosts.
+        try {
+            session_regenerate_id(false);
+        } catch (\Throwable $e) {
+            // keep current id
+        }
         $_SESSION['user_id'] = (int) $user['id'];
         $_SESSION['role'] = $user['role'];
         $_SESSION['tenant_id'] = $user['tenant_id'] !== null ? (int) $user['tenant_id'] : null;
         $_SESSION['name'] = $user['full_name'];
+        $_SESSION['login_at'] = time();
     }
 
     private function normalizePhone(string $phone): string

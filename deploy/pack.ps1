@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Path $temp | Out-Null
 # Exclude dumps, captures, git, node_modules, secrets
 robocopy $root $temp /E `
   /XD .git node_modules checks investigation.cany inbox app\node_modules "WIFI BILLING SYSTEM 2026" capture agent-tools agent-transcripts `
-  /XF *.sqlite *.sqlite-journal feed.json usage.json craft.json invitees-network-deploy.zip .env build-activity.log *.apk `
+  /XF *.sqlite *.sqlite-journal feed.json usage.json craft.json invitees-network-deploy.zip .env .env.production.secrets build-activity.log *.apk `
   | Out-Null
 
 # Enable subdirectory rewrite base for inviteescard.com/wifi

@@ -4,10 +4,10 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Packages  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261205ui">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body class="ops-body">
@@ -33,34 +33,48 @@
     <div class="topbar">
       <div class="topbar-left">
         <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
-        <div><h1>Packages</h1><div class="sub">Create & edit Wi‑Fi plans · INVITEES NETWORK</div></div></div>
-    <div class="content grid g-2" style="align-items:start;">
-      <div class="card" style="padding:16px;">
-        <input type="hidden" id="pkgId">
-        <div class="field"><label>Name</label><input class="input" id="name"></div>
-        <div class="field"><label>Price TZS</label><input class="input" id="price" type="number"></div>
-        <div class="field"><label>Duration (minutes)</label><input class="input" id="duration" type="number" value="60"></div>
-        <div class="field"><label>Site / location (optional)</label>
-          <select class="input" id="siteId"><option value="">All sites</option></select>
-        </div>
-        <label style="display:flex;gap:8px;align-items:center;margin:8px 0;"><input type="checkbox" id="featured"> Featured (portal default)</label>
-        <label style="display:flex;gap:8px;align-items:center;margin:8px 0;"><input type="checkbox" id="portal" checked> Show on portal</label>
-        <button class="btn btn-primary" id="save" type="button">Save package</button>
+        <div><h1>Packages</h1><div class="sub">Create &amp; edit Wi‑Fi plans · INVITEES NETWORK</div></div>
       </div>
-      <div class="card"><div class="table-wrap">
-        <table class="table" id="pkgTable"><thead><tr><th>Name</th><th>Price</th><th>Min</th><th>Site</th><th></th></tr></thead><tbody></tbody></table>
-      </div></div>
+      <div class="topbar-right">
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">O</div><div><div class="who">Owner</div><div class="role">Business Owner</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="grid g-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-head"><h3>Package form</h3></div>
+          <input type="hidden" id="pkgId">
+          <div class="field"><label>Name</label><input class="input" id="name"></div>
+          <div class="field"><label>Price TZS</label><input class="input" id="price" type="number"></div>
+          <div class="field"><label>Duration (minutes)</label><input class="input" id="duration" type="number" value="60"></div>
+          <div class="field"><label>Site / location (optional)</label>
+            <select class="input" id="siteId"><option value="">All sites</option></select>
+          </div>
+          <label class="switch-row-form" style="cursor:pointer;"><span><span class="lbl-main">Featured</span><span class="lbl-sub">Highlight on captive portal</span></span><input type="checkbox" id="featured"></label>
+          <label class="switch-row-form" style="cursor:pointer;"><span><span class="lbl-main">Show on portal</span><span class="lbl-sub">Visible to guests</span></span><input type="checkbox" id="portal" checked></label>
+          <button class="btn btn-primary" id="save" type="button">Save package</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>All packages</h3></div>
+          <div class="table-wrap">
+            <table class="table" id="pkgTable"><thead><tr><th>Name</th><th>Price</th><th>Min</th><th>Site</th><th></th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js?v=20261204wg"></script>
-<script src="../assets/js/api.js?v=20261204wg"></script>
-<script src="../assets/js/auth.js?v=20261204wg"></script>
-<script src="../assets/js/role-shell.js?v=20261204wg"></script>
-<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
-<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
-<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
-<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
+<script src="../assets/js/theme.js?v=20261205ui"></script>
+<script src="../assets/js/api.js?v=20261205ui"></script>
+<script src="../assets/js/auth.js?v=20261205sess"></script>
+<script src="../assets/js/role-shell.js?v=20261205ui"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205ui"></script>
+<script src="../assets/js/owner-nav.js?v=20261205ui"></script>
+<script src="../assets/js/sa-nav.js?v=20261205ui"></script>
+<script src="../assets/js/shell-mobile.js?v=20261205ui"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
 let siteMap = {};
@@ -78,33 +92,60 @@ async function loadSites(){
 }
 async function load(){
   const res = await dimariaApi.get('/packages');
+  const rows = res.packages || [];
   const tb = document.querySelector('#pkgTable tbody');
-  tb.innerHTML = (res.packages||[]).map(p => `<tr>
-    <td>${p.name}${p.is_featured==1?' ★':''}</td><td>${p.price_tzs}</td><td>${p.duration_minutes}</td>
+  tb.innerHTML = rows.length ? rows.map(p => `<tr>
+    <td>${p.name||''}</td>
+    <td>${Number(p.price_tzs||0).toLocaleString()}</td>
+    <td>${p.duration_minutes||0}</td>
     <td>${p.site_id ? (siteMap[p.site_id]||('#'+p.site_id)) : 'All'}</td>
-    <td><button class="btn btn-ghost btn-sm" data-e='${JSON.stringify(p)}'>Edit</button>
-    <button class="btn btn-ghost btn-sm" data-d="${p.id}">Off</button></td></tr>`).join('');
-  tb.querySelectorAll('[data-e]').forEach(b => b.onclick = ()=>{
-    const p = JSON.parse(b.dataset.e);
-    pkgId.value=p.id; name.value=p.name; price.value=p.price_tzs; duration.value=p.duration_minutes;
-    featured.checked=Number(p.is_featured)===1; portal.checked=Number(p.show_on_portal!==0);
-    siteId.value = p.site_id || '';
+    <td><button class="btn btn-sm btn-ghost" data-edit="${p.id}">Edit</button>
+        <button class="btn btn-sm btn-danger" data-del="${p.id}">Delete</button></td>
+  </tr>`).join('') : '<tr><td colspan="5" class="hint">No packages yet.</td></tr>';
+  tb.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => {
+      const p = rows.find(x => String(x.id) === String(btn.dataset.edit));
+      if(!p) return;
+      pkgId.value = p.id;
+      name.value = p.name || '';
+      price.value = p.price_tzs || '';
+      duration.value = p.duration_minutes || 60;
+      siteId.value = p.site_id || '';
+      featured.checked = Number(p.is_featured) === 1;
+      portal.checked = p.show_on_portal == null || Number(p.show_on_portal) !== 0;
+    };
   });
-  tb.querySelectorAll('[data-d]').forEach(b => b.onclick = async ()=>{
-    await dimariaApi.post('/packages/delete',{id:Number(b.dataset.d)}); load();
+  tb.querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = async () => {
+      if(!confirm('Delete this package?')) return;
+      await dimariaApi.post('/packages/delete', { id: Number(btn.dataset.del) });
+      await load();
+    };
   });
 }
-save.onclick = async ()=>{
-  await dimariaApi.post('/packages',{
-    id: Number(pkgId.value||0)||undefined,
-    name: name.value, price_tzs: Number(price.value), duration_minutes: Number(duration.value),
-    site_id: Number(siteId.value||0)||null,
-    is_featured: featured.checked, show_on_portal: portal.checked, is_active: true
+save.onclick = async () => {
+  await dimariaApi.post('/packages', {
+    id: pkgId.value ? Number(pkgId.value) : undefined,
+    name: name.value.trim(),
+    price_tzs: Number(price.value||0),
+    duration_minutes: Number(duration.value||60),
+    site_id: siteId.value || null,
+    is_featured: featured.checked,
+    show_on_portal: portal.checked,
   });
-  pkgId.value=''; load();
+  pkgId.value = '';
+  name.value = '';
+  price.value = '';
+  duration.value = 60;
+  featured.checked = false;
+  portal.checked = true;
+  await load();
 };
-loadSites().then(load).catch(e => alert(e.message));
+document.addEventListener('DOMContentLoaded', async ()=>{
+  if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'packages-manage.html', workspace: 'Workspace' });
+  await loadSites();
+  await load();
+});
 </script>
-<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'packages-manage.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

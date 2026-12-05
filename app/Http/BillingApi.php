@@ -10,6 +10,8 @@ use DiMaria\Services\CommissionService;
 use DiMaria\Services\OmadaRadiusService;
 use DiMaria\Services\PackageService;
 use DiMaria\Services\PaymentService;
+use DiMaria\Services\PlatformFees;
+use DiMaria\Services\PortalPromoService;
 use DiMaria\Services\PortalSettingsService;
 use DiMaria\Services\RouterService;
 use DiMaria\Services\SchemaMigrator;
@@ -37,6 +39,14 @@ final class BillingApi
             return match (true) {
                 $path === '/portal/settings' && $method === 'GET' => self::portalGet($auth),
                 $path === '/portal/settings' && $method === 'POST' => self::portalSave($auth),
+                $path === '/portal/platform-defaults' && $method === 'GET' => self::portalPlatformGet($auth),
+                $path === '/portal/platform-defaults' && $method === 'POST' => self::portalPlatformSave($auth),
+                $path === '/portal/promos' && $method === 'GET' => self::portalPromosList($auth),
+                $path === '/portal/promos' && $method === 'POST' => self::portalPromosSave($auth),
+                $path === '/portal/promos/pause' && $method === 'POST' => self::portalPromosPause($auth),
+                $path === '/portal/promo-suggestions' && $method === 'GET' => self::portalPromoSuggestions($auth),
+                $path === '/portal/promo-events' && $method === 'POST' => self::portalPromoEvents($auth),
+                $path === '/portal/promo-stats' && $method === 'GET' => self::portalPromoStats($auth),
                 $path === '/packages' && $method === 'POST' => self::packageSave($auth),
                 $path === '/packages/delete' && $method === 'POST' => self::packageDelete($auth),
                 $path === '/sessions' && $method === 'GET' => self::sessions($auth),
@@ -80,6 +90,7 @@ final class BillingApi
     private static function portalGet(AuthService $auth): bool
     {
         $tenantId = (int) (Request::input('tenant_id') ?? 0);
+        $siteId = (int) (Request::input('site_id') ?? 0) ?: null;
         $user = $auth->currentUser();
         if (!$tenantId && $user) {
             $tenantId = (int) (TenantScope::id($user) ?: 0);
@@ -87,7 +98,16 @@ final class BillingApi
         if (!$tenantId) {
             Response::error('tenant_id required', 422);
         }
-        Response::ok(['settings' => (new PortalSettingsService())->get($tenantId)]);
+        $settings = (new PortalSettingsService())->get($tenantId);
+        $promoSvc = new PortalPromoService();
+        $active = $promoSvc->ensureAutoDaily($tenantId, $siteId);
+        $allowPromoEdit = (new PlatformFees())->tenantPromoEditAllowed();
+        Response::ok([
+            'settings' => $settings,
+            'active_promo' => $active,
+            'copy' => $settings['copy'] ?? PortalSettingsService::defaultCopy(),
+            'tenant_promo_edit' => $allowPromoEdit,
+        ]);
         return true;
     }
 
@@ -97,10 +117,155 @@ final class BillingApi
         if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
             Response::error('Forbidden', 403);
         }
-        $tid = TenantScope::requireId($user);
-        $row = (new PortalSettingsService())->save($tid, Request::json());
-        Response::ok(['settings' => $row], 'Saved');
+        $data = Request::json();
+        $tid = self::resolvePortalTenantId($user, $data);
+        if (($user['role'] ?? '') !== 'superadmin' && array_key_exists('promo_mode', $data)) {
+            self::assertTenantPromoEditAllowed($user);
+        }
+        $row = (new PortalSettingsService())->save($tid, $data);
+        Response::ok([
+            'settings' => $row,
+            'copy' => $row['copy'] ?? [],
+            'tenant_promo_edit' => (new PlatformFees())->tenantPromoEditAllowed(),
+        ], 'Saved');
         return true;
+    }
+
+    private static function portalPlatformGet(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (($user['role'] ?? '') !== 'superadmin') {
+            Response::error('Forbidden', 403);
+        }
+        Response::ok(['defaults' => (new PortalSettingsService())->getPlatformDefaults()]);
+        return true;
+    }
+
+    private static function portalPlatformSave(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (($user['role'] ?? '') !== 'superadmin') {
+            Response::error('Forbidden', 403);
+        }
+        $row = (new PortalSettingsService())->savePlatformDefaults(Request::json());
+        Response::ok(['defaults' => $row], 'Saved');
+        return true;
+    }
+
+    private static function portalPromosList(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $tid = self::resolvePortalTenantId($user, ['tenant_id' => Request::input('tenant_id')]);
+        $siteId = (int) (Request::input('site_id') ?? 0) ?: null;
+        Response::ok(['promos' => (new PortalPromoService())->list($tid, $siteId)]);
+        return true;
+    }
+
+    private static function portalPromosSave(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        self::assertTenantPromoEditAllowed($user);
+        $data = Request::json();
+        $tid = self::resolvePortalTenantId($user, $data);
+        $promo = (new PortalPromoService())->save($tid, $data, (int) ($user['id'] ?? 0));
+        Response::ok(['promo' => $promo], 'Promo saved');
+        return true;
+    }
+
+    private static function portalPromosPause(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        self::assertTenantPromoEditAllowed($user);
+        $data = Request::json();
+        $tid = self::resolvePortalTenantId($user, $data);
+        $status = (string) ($data['status'] ?? 'paused');
+        $promo = (new PortalPromoService())->setStatus($tid, (int) ($data['id'] ?? 0), $status);
+        Response::ok(['promo' => $promo], 'Updated');
+        return true;
+    }
+
+    private static function portalPromoSuggestions(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $tid = self::resolvePortalTenantId($user, ['tenant_id' => Request::input('tenant_id')]);
+        $siteId = (int) (Request::input('site_id') ?? 0) ?: null;
+        Response::ok(['suggestions' => (new PortalPromoService())->suggestions($tid, $siteId)]);
+        return true;
+    }
+
+    private static function portalPromoEvents(AuthService $auth): bool
+    {
+        $data = Request::json();
+        $tenantId = (int) ($data['tenant_id'] ?? Request::input('tenant_id') ?? 0);
+        if (!$tenantId) {
+            Response::error('tenant_id required', 422);
+        }
+        $promoId = (int) ($data['promo_id'] ?? 0);
+        $event = (string) ($data['event'] ?? '');
+        $siteId = isset($data['site_id']) ? (int) $data['site_id'] : null;
+        $sessionKey = isset($data['session_key']) ? (string) $data['session_key'] : null;
+        (new PortalPromoService())->trackEvent($tenantId, $promoId, $event, $siteId ?: null, $sessionKey);
+        Response::ok(['tracked' => true]);
+        return true;
+    }
+
+    private static function portalPromoStats(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'manager', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $tid = self::resolvePortalTenantId($user, ['tenant_id' => Request::input('tenant_id')]);
+        $from = Request::input('from');
+        $to = Request::input('to');
+        Response::ok([
+            'stats' => (new PortalPromoService())->stats(
+                $tid,
+                $from ? (string) $from : null,
+                $to ? (string) $to : null
+            ),
+        ]);
+        return true;
+    }
+
+    /** @param array<string, mixed> $user */
+    private static function resolvePortalTenantId(array $user, ?array $data = null): int
+    {
+        if (($user['role'] ?? '') === 'superadmin') {
+            $tid = (int) (($data['tenant_id'] ?? Request::input('tenant_id') ?? 0) ?: 0);
+            if ($tid > 0) {
+                return $tid;
+            }
+            $own = TenantScope::id($user);
+            if ($own) {
+                return $own;
+            }
+            Response::error('tenant_id required for superadmin', 422);
+        }
+        return TenantScope::requireId($user);
+    }
+
+    /** @param array<string, mixed> $user */
+    private static function assertTenantPromoEditAllowed(array $user): void
+    {
+        if (($user['role'] ?? '') === 'superadmin') {
+            return;
+        }
+        if (!(new PlatformFees())->tenantPromoEditAllowed()) {
+            Response::error('Promo editing is disabled by Super Admin', 403);
+        }
     }
 
     private static function packageSave(AuthService $auth): bool

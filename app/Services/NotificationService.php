@@ -49,11 +49,12 @@ final class NotificationService
         }
         if ($email !== '') {
             try {
+                $tpl = EmailTemplate::alert($title, $body);
                 (new MailService())->send(
                     $email,
-                    $title . ' - INVITEES NETWORK',
-                    '<p>' . htmlspecialchars($body) . '</p>',
-                    $body
+                    $tpl['subject'],
+                    $tpl['html'],
+                    $tpl['text']
                 );
             } catch (\Throwable $e) {
             }

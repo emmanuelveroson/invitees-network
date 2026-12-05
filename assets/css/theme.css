@@ -10,6 +10,18 @@
   --font-display: 'Sora', 'Segoe UI', sans-serif;
   --font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
+  /* Unified ops type scale */
+  --fs-page: 1.25rem;      /* 20px page title */
+  --fs-section: 1.0625rem; /* 17px rare page sections */
+  --fs-card: 0.9375rem;    /* 15px card/panel titles */
+  --fs-body: 0.8125rem;    /* 13px tables / body */
+  --fs-ui: 0.8125rem;      /* 13px buttons */
+  --fs-label: 0.75rem;     /* 12px labels / hints */
+  --fs-meta: 0.6875rem;    /* 11px meta / badges */
+  --fs-micro: 0.65625rem;  /* 10.5px table headers */
+  --fs-kpi: 1.5rem;        /* 24px KPI numbers */
+  --fs-kpi-lg: 1.625rem;   /* 26px large KPI */
+  --muted: var(--text-dim);
 }
 
 /* ---------------------------------------------------------

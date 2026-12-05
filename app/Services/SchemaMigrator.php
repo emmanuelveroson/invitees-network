@@ -27,7 +27,43 @@ final class SchemaMigrator
             sms_template TEXT NULL,
             portal_banner TEXT NULL,
             map_public INTEGER NOT NULL DEFAULT 0,
+            copy_json TEXT NULL,
+            promo_mode TEXT NOT NULL DEFAULT 'manual',
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        self::exec($db, "CREATE TABLE IF NOT EXISTS platform_portal_defaults (
+            id INTEGER PRIMARY KEY,
+            copy_json TEXT NULL,
+            announce TEXT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        self::exec($db, "CREATE TABLE IF NOT EXISTS portal_promos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            tenant_id INTEGER NOT NULL,
+            site_id INTEGER NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            angle TEXT NOT NULL DEFAULT 'price',
+            mode TEXT NOT NULL DEFAULT 'manual',
+            package_id INTEGER NULL,
+            starts_at TEXT NOT NULL,
+            ends_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            priority INTEGER NOT NULL DEFAULT 0,
+            created_by INTEGER NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )");
+
+        self::exec($db, "CREATE TABLE IF NOT EXISTS portal_promo_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            promo_id INTEGER NOT NULL,
+            tenant_id INTEGER NOT NULL,
+            site_id INTEGER NULL,
+            event TEXT NOT NULL,
+            session_key TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )");
 
         self::exec($db, "CREATE TABLE IF NOT EXISTS wifi_sessions (
@@ -166,6 +202,8 @@ final class SchemaMigrator
             'ALTER TABLE wallet_transactions ADD COLUMN payout_meta TEXT NULL',
             'ALTER TABLE payments ADD COLUMN refunded_at TEXT NULL',
             'ALTER TABLE payments ADD COLUMN refund_amount REAL NULL',
+            'ALTER TABLE portal_settings ADD COLUMN copy_json TEXT NULL',
+            "ALTER TABLE portal_settings ADD COLUMN promo_mode TEXT NOT NULL DEFAULT 'manual'",
         ];
         foreach ($alters as $sql) {
             try {

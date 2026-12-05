@@ -19,6 +19,7 @@ final class PlatformFees
     public const KEY_REQUIRE_OTP = 'require_otp_login';
     public const KEY_WITHDRAW_APPROVAL_MIN = 'withdraw_approval_min_tzs';
     public const KEY_FLOAT_ALERT_MIN = 'float_alert_min_tzs';
+    public const KEY_TENANT_PROMO_EDIT = 'tenant_promo_edit';
 
     private PDO $db;
     private bool $tableReady = false;
@@ -49,6 +50,7 @@ final class PlatformFees
         $requireOtp = $this->getString(self::KEY_REQUIRE_OTP, (string) env('REQUIRE_OTP_LOGIN', '0'));
         $approvalMin = $this->get(self::KEY_WITHDRAW_APPROVAL_MIN, (float) env('WALLET_WITHDRAW_APPROVAL_MIN_TZS', 100000));
         $floatAlert = $this->get(self::KEY_FLOAT_ALERT_MIN, (float) env('FLOAT_ALERT_MIN_TZS', 50000));
+        $tenantPromo = $this->getString(self::KEY_TENANT_PROMO_EDIT, (string) env('TENANT_PROMO_EDIT', '1'));
         return [
             'service_fee_percent' => $service,
             'withdraw_fee_percent' => $withdraw,
@@ -56,6 +58,7 @@ final class PlatformFees
             'model' => 'usage',
             'payout_mode' => $mode,
             'require_otp_login' => in_array(strtolower($requireOtp), ['1', 'true', 'yes', 'on'], true),
+            'tenant_promo_edit' => in_array(strtolower($tenantPromo), ['1', 'true', 'yes', 'on'], true),
             'withdraw_approval_min_tzs' => $approvalMin,
             'float_alert_min_tzs' => $floatAlert,
             'note' => sprintf(
@@ -103,6 +106,11 @@ final class PlatformFees
         return (bool) $this->all()['require_otp_login'];
     }
 
+    public function tenantPromoEditAllowed(): bool
+    {
+        return (bool) $this->all()['tenant_promo_edit'];
+    }
+
     public function set(
         ?float $service = null,
         ?float $withdraw = null,
@@ -110,7 +118,8 @@ final class PlatformFees
         ?string $payoutMode = null,
         ?bool $requireOtpLogin = null,
         ?float $withdrawApprovalMin = null,
-        ?float $floatAlertMin = null
+        ?float $floatAlertMin = null,
+        ?bool $tenantPromoEdit = null
     ): array {
         if (!$this->tableReady && !$this->ensureTable()) {
             throw new \RuntimeException('platform_settings table is missing. Refresh once, then try again.');
@@ -162,6 +171,9 @@ final class PlatformFees
             }
             $this->put(self::KEY_FLOAT_ALERT_MIN, $floatAlertMin);
         }
+        if ($tenantPromoEdit !== null) {
+            $this->putString(self::KEY_TENANT_PROMO_EDIT, $tenantPromoEdit ? '1' : '0');
+        }
         return $this->all();
     }
 
@@ -204,6 +216,9 @@ final class PlatformFees
         }
         if ($this->raw(self::KEY_FLOAT_ALERT_MIN) === null) {
             $this->put(self::KEY_FLOAT_ALERT_MIN, (float) env('FLOAT_ALERT_MIN_TZS', 50000));
+        }
+        if ($this->raw(self::KEY_TENANT_PROMO_EDIT) === null) {
+            $this->putString(self::KEY_TENANT_PROMO_EDIT, (string) env('TENANT_PROMO_EDIT', '1'));
         }
     }
 

@@ -43,17 +43,34 @@ spl_autoload_register(static function (string $class): void {
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_name((string) env('SESSION_NAME', 'invitees_sess'));
     $cookiePath = app_base_path() !== '' ? app_base_path() : '/';
-    session_set_cookie_params([
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    // Share session across www + apex for inviteescard.com (stops instant logout after host bounce).
+    $cookieDomain = '';
+    $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+    $host = preg_replace('/:\d+$/', '', $host) ?: $host;
+    if ($host !== '' && preg_match('/(^|\.)inviteescard\.com$/', $host)) {
+        $cookieDomain = '.inviteescard.com';
+    }
+    $configuredDomain = trim((string) env('SESSION_DOMAIN', ''));
+    if ($configuredDomain !== '') {
+        $cookieDomain = $configuredDomain;
+    }
+    $params = [
         'lifetime' => 0,
         'path' => $cookiePath,
+        'secure' => $secure,
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || ((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
-    ]);
+    ];
+    if ($cookieDomain !== '') {
+        $params['domain'] = $cookieDomain;
+    }
+    session_set_cookie_params($params);
     session_start([
         'cookie_httponly' => true,
         'cookie_samesite' => 'Lax',
+        'cookie_secure' => $secure,
         'use_strict_mode' => true,
     ]);
 }

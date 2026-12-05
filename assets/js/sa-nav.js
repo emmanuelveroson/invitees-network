@@ -11,6 +11,7 @@
         { href: "router-health.html", icon: "router", label: "Routers & Health" },
         { href: "support.html", icon: "life-buoy", label: "Support Tickets" },
         { href: "system-settings.html", icon: "settings", label: "System Settings" },
+        { href: "portal-settings.html", icon: "megaphone", label: "Portal & Promos" },
         { href: "audit-logs.html", icon: "scroll-text", label: "Audit Logs" },
       ],
     },
@@ -50,5 +51,8 @@
     if (!host) return;
     host.innerHTML = window.inviteesSaNav(active);
     if (window.lucide) lucide.createIcons();
+    if (typeof window.inviteesShellMobileRefresh === "function") {
+      window.inviteesShellMobileRefresh();
+    }
   };
 })();

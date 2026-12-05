@@ -4,11 +4,32 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Portal settings  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
-<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261205ui">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261205ui">
 <script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  .portal-grid{display:grid;gap:18px;max-width:920px}
+  .portal-card{padding:20px}
+  .portal-card h2{margin:0 0 6px}
+  .portal-card .hint{margin:0 0 14px}
+  .copy-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:720px){.copy-grid{grid-template-columns:1fr}}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:640px){.stat-row{grid-template-columns:1fr 1fr}}
+  .stat{padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border)}
+  .stat b{display:block;font-family:var(--font-display);font-size:var(--fs-kpi);font-weight:800;margin-top:4px;line-height:1.15}
+  .stat span{font-size:var(--fs-meta);color:var(--text-dim);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+  .promo-list{display:grid;gap:10px;margin-top:12px}
+  .promo-item{padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2)}
+  .promo-item .meta{font-size:var(--fs-meta);color:var(--text-dim);margin-top:4px}
+  .suggest-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+  .chip{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:6px 12px;font-size:var(--fs-label);font-weight:700;cursor:pointer}
+  .chip:hover{border-color:var(--accent)}
+  .sa-tenant{display:none;margin-bottom:12px}
+  .inline-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+</style>
 </head>
 <body class="ops-body">
 <div class="shell">
@@ -20,11 +41,12 @@
     </div>
     <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
     <div data-owner-nav></div>
+    <div data-sa-nav></div>
     <div class="sidebar-spacer"></div>
     <div class="workspace-chip" data-workspace-chip>
       <span class="ws-dot" aria-hidden="true"></span>
       <div class="ws-meta">
-        <div class="ws-title">Owner</div>
+        <div class="ws-title">Portal</div>
         <div class="ws-sub">INVITEES NETWORK</div>
       </div>
     </div>
@@ -33,54 +55,485 @@
     <div class="topbar">
       <div class="topbar-left">
         <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
-        <div><h1>Captive portal</h1><div class="sub">Banner, care phone, SMS after pay · INVITEES NETWORK</div></div></div>
-    <div class="content">
-      <div class="card" style="padding:20px;max-width:560px;">
+        <div>
+          <h1>Captive portal</h1>
+          <div class="sub">Editable wording, daily promos &amp; activity · INVITEES NETWORK</div>
+      </div>
+      </div>
+      <div class="topbar-right">
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">P</div><div><div class="who">Portal</div><div class="role">Settings</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content portal-grid">
+      <div class="card portal-card sa-tenant" id="saTenantCard">
+        <h2>Target business</h2>
+        <p class="hint">Super Admin: pick a tenant to edit their portal, or edit platform defaults below.</p>
+        <div class="field"><label>Tenant</label>
+          <select class="input" id="tenantSelect"><option value="">Select tenant…</option></select>
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-ghost" type="button" id="loadPlatformBtn">Edit platform defaults</button>
+        </div>
+      </div>
+
+      <div class="card portal-card" id="brandCard">
+        <h2>Brand &amp; SMS</h2>
+        <p class="hint">Shown on the guest portal and payment confirmation SMS.</p>
         <div class="field"><label>Brand name</label><input class="input" id="brand_name"></div>
-        <div class="field"><label>Announce (portal banner)</label><textarea class="input" id="announce" rows="2"></textarea></div>
+        <div class="field"><label>Standing announce (fallback when no daily promo)</label><textarea class="input" id="announce" rows="2" placeholder="Use **bold** for emphasis"></textarea></div>
         <div class="field"><label>Care phone</label><input class="input" id="care_phone" placeholder="07XXXXXXXX"></div>
         <div class="field"><label><input type="checkbox" id="sms_auto"> Auto-SMS voucher after payment</label></div>
         <div class="field"><label>SMS template</label><textarea class="input" id="sms_template" rows="2"></textarea>
-          <div class="muted" style="font-size:11px;">{code} = voucher · {brand} = INVITEES NETWORK</div>
+          <div class="muted" style="font-size:11px;">{code} = voucher · {brand} = brand name</div>
         </div>
-        <button class="btn btn-primary" id="saveBtn" type="button">Save</button>
-        <p id="msg" style="margin-top:10px;font-weight:700;"></p>
+        <div class="field"><label>Daily promo mode</label>
+          <select class="input" id="promo_mode">
+            <option value="manual">Manual — you activate promos</option>
+            <option value="auto">Auto — rotate a suggestion each day</option>
+            <option value="off">Off — standing announce only</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="saveBrandBtn" type="button">Save brand &amp; SMS</button>
       </div>
+
+      <div class="card portal-card" id="copyCard">
+        <h2>Portal words</h2>
+        <p class="hint">Every guest-visible string. Leave blank to use platform / default Swahili.</p>
+        <div class="copy-grid" id="copyFields"></div>
+        <button class="btn btn-primary" id="saveCopyBtn" type="button" style="margin-top:14px">Save portal words</button>
+      </div>
+
+      <div class="card portal-card" id="saPromoPermCard" style="display:none">
+        <h2>Allow tenant promo editing</h2>
+        <p class="hint">Super Admin only. When off, business owners and managers can still edit portal words, but not daily promos.</p>
+        <label style="display:flex;gap:10px;align-items:center;">
+          <input type="checkbox" id="tenantPromoEditToggle" />
+          <span>Allow tenants / business owners to edit portal promos</span>
+        </label>
+        <button class="btn btn-primary" type="button" id="savePromoPermBtn" style="margin-top:12px">Save permission</button>
+      </div>
+
+      <div class="card portal-card" id="promoLockedCard" style="display:none">
+        <h2>Daily promo</h2>
+        <p class="hint">Promo editing is locked by Super Admin. You can still edit brand, SMS, and portal words. Active guest promos continue to show.</p>
+      </div>
+
+      <div class="card portal-card" id="promoCard">
+        <h2>Daily promo</h2>
+        <p class="hint">Text banner + optional featured package. Optional site limits the promo to one location.</p>
+        <div class="suggest-row" id="suggestRow"></div>
+        <div class="copy-grid">
+          <div class="field"><label>Title</label><input class="input" id="promo_title"></div>
+          <div class="field"><label>Angle</label>
+            <select class="input" id="promo_angle">
+              <option value="price">Price</option>
+              <option value="duration">Duration</option>
+              <option value="featured">Featured</option>
+              <option value="urgency">Urgency</option>
+              <option value="loyalty">Loyalty / redeem</option>
+              <option value="bundle">Bundle</option>
+            </select>
+          </div>
+          <div class="field" style="grid-column:1/-1"><label>Body (use **bold**)</label><textarea class="input" id="promo_body" rows="2"></textarea></div>
+          <div class="field"><label>Package (optional)</label><select class="input" id="promo_package"><option value="">None</option></select></div>
+          <div class="field"><label>Site (optional)</label><select class="input" id="promo_site"><option value="">All sites</option></select></div>
+          <div class="field"><label>Starts</label><input class="input" id="promo_starts" type="datetime-local"></div>
+          <div class="field"><label>Ends</label><input class="input" id="promo_ends" type="datetime-local"></div>
+          <div class="field"><label>Status</label>
+            <select class="input" id="promo_status">
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+              <option value="paused">Paused</option>
+            </select>
+          </div>
+          <div class="field"><label>Priority</label><input class="input" id="promo_priority" type="number" value="0"></div>
+        </div>
+        <div class="inline-actions">
+          <button class="btn btn-primary" type="button" id="savePromoBtn">Save &amp; activate promo</button>
+          <button class="btn btn-ghost" type="button" id="refreshSuggestBtn">Refresh suggestions</button>
+        </div>
+        <div class="promo-list" id="promoList"></div>
+      </div>
+
+      <div class="card portal-card" id="statsCard">
+        <h2>Promo activity</h2>
+        <p class="hint">Last 7 days: impressions → clicks → pay starts → paid → redeem.</p>
+        <div class="stat-row" id="statRow"></div>
+        <div class="promo-list" id="statsByPromo"></div>
+      </div>
+
+      <p id="msg" style="font-weight:700;"></p>
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js?v=20261204wg"></script>
-<script src="../assets/js/api.js?v=20261204wg"></script>
-<script src="../assets/js/auth.js?v=20261204wg"></script>
-<script src="../assets/js/role-shell.js?v=20261204wg"></script>
-<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
-<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
-<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
-<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
+<script src="../assets/js/theme.js?v=20261205mobile"></script>
+<script src="../assets/js/api.js?v=20261205mobile"></script>
+<script src="../assets/js/auth.js?v=20261205sess"></script>
+<script src="../assets/js/role-shell.js?v=20261205mobile"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205mobile"></script>
+<script src="../assets/js/owner-nav.js?v=20261205mobile"></script>
+<script src="../assets/js/sa-nav.js?v=20261205mobile"></script>
+<script src="../assets/js/shell-mobile.js?v=20261205mobile"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
-async function load(){
-  const res = await dimariaApi.get('/portal/settings');
-  const s = res.settings||{};
-  brand_name.value = s.brand_name||'INVITEES NETWORK';
-  announce.value = s.announce||'';
-  care_phone.value = s.care_phone||'';
-  sms_auto.checked = Number(s.sms_auto)===1;
-  sms_template.value = s.sms_template||'INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {code}';
+
+const COPY_FIELDS = [
+  ['hero_title', 'Hero title ({brand})'],
+  ['hero_subtitle', 'Hero subtitle'],
+  ['trust_1', 'Trust chip 1'],
+  ['trust_2', 'Trust chip 2'],
+  ['trust_3', 'Trust chip 3'],
+  ['tab_buy', 'Tab: Buy'],
+  ['tab_redeem', 'Tab: Redeem'],
+  ['section_packages', 'Packages section title'],
+  ['featured_badge', 'Featured badge'],
+  ['buy_button', 'Buy button'],
+  ['pay_heading', 'Pay networks heading'],
+  ['redeem_title', 'Redeem title'],
+  ['redeem_help', 'Redeem help'],
+  ['redeem_label', 'Redeem label'],
+  ['redeem_button', 'Redeem button'],
+  ['sheet_title', 'Pay sheet title'],
+  ['sheet_sub', 'Pay sheet subtitle'],
+  ['pay_phone_label', 'Phone label'],
+  ['pay_button', 'Pay button'],
+  ['cancel_button', 'Cancel button'],
+  ['footer', 'Footer ({year} {brand})'],
+  ['empty_packages', 'Empty packages message'],
+  ['care_prefix', 'Care phone prefix'],
+  ['loading_packages', 'Loading packages'],
+];
+
+let me = null;
+let editingPlatform = false;
+let targetTenantId = null;
+let currentCopy = {};
+let canEditPromos = true;
+
+function toast(text, ok){
+  msg.textContent = text;
+  msg.style.color = ok ? 'var(--success)' : 'var(--danger)';
 }
-saveBtn.onclick = async ()=>{
-  await dimariaApi.post('/portal/settings',{
-    brand_name: brand_name.value,
-    announce: announce.value,
-    care_phone: care_phone.value,
-    sms_auto: sms_auto.checked,
-    sms_template: sms_template.value,
+
+function qsTenant(){
+  const p = {};
+  if (targetTenantId) p.tenant_id = targetTenantId;
+  return p;
+}
+
+function tenantQuery(){
+  return targetTenantId ? ('?tenant_id=' + targetTenantId) : '';
+}
+
+function localInputFromSql(dt){
+  if (!dt) return '';
+  const d = new Date(String(dt).replace(' ', 'T'));
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = n => String(n).padStart(2,'0');
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+
+function sqlFromLocalInput(v){
+  if (!v) return '';
+  return v.replace('T', ' ') + ':00';
+}
+
+function buildCopyFields(values){
+  copyFields.innerHTML = COPY_FIELDS.map(([key, label]) => `
+    <div class="field">
+      <label>${label}</label>
+      <input class="input" data-copy="${key}" value="${(values[key]||'').replace(/"/g,'&quot;')}">
+    </div>
+  `).join('');
+}
+
+function readCopyFields(){
+  const out = {};
+  copyFields.querySelectorAll('[data-copy]').forEach(el => {
+    out[el.dataset.copy] = el.value.trim();
   });
-  msg.textContent = 'Saved';
-  msg.style.color = 'var(--success)';
+  return out;
+}
+
+async function loadTenants(){
+  if (!me || me.role !== 'superadmin') return;
+  saTenantCard.style.display = 'block';
+  try {
+    const res = await dimariaApi.get('/tenants');
+    const rows = res.tenants || res.data || [];
+    tenantSelect.innerHTML = '<option value="">Select tenant…</option>' + rows.map(t =>
+      `<option value="${t.id}">${t.name || t.business_name || ('#'+t.id)}</option>`
+    ).join('');
+  } catch (_e) {
+    try {
+      const res = await dimariaApi.get('/admin/tenants');
+      const rows = res.tenants || [];
+      tenantSelect.innerHTML = '<option value="">Select tenant…</option>' + rows.map(t =>
+        `<option value="${t.id}">${t.name || ('#'+t.id)}</option>`
+      ).join('');
+    } catch (e2) {
+      toast(e2.message || 'Could not load tenants', false);
+    }
+  }
+}
+
+async function loadPackagesAndSites(){
+  try {
+    const [pkgs, sites] = await Promise.all([
+      dimariaApi.get('/packages' + tenantQuery()),
+      dimariaApi.get('/sites' + tenantQuery()).catch(() => ({ sites: [] })),
+    ]);
+    const list = pkgs.packages || [];
+    promo_package.innerHTML = '<option value="">None</option>' + list.map(p =>
+      `<option value="${p.id}">${p.name} — TZS ${Number(p.price_tzs).toLocaleString()}</option>`
+    ).join('');
+    const siteRows = sites.sites || [];
+    promo_site.innerHTML = '<option value="">All sites</option>' + siteRows.map(s =>
+      `<option value="${s.id}">${s.name || ('Site #'+s.id)}</option>`
+    ).join('');
+  } catch (_e) {}
+}
+
+function applyPromoPermission(allowed){
+  canEditPromos = !!allowed || (me && me.role === 'superadmin');
+  const locked = !canEditPromos;
+  promoCard.style.display = locked ? 'none' : '';
+  promoLockedCard.style.display = locked ? '' : 'none';
+  const promoModeField = promo_mode.closest('.field');
+  if (promoModeField) promoModeField.style.display = locked ? 'none' : '';
+}
+
+async function loadSettings(){
+  editingPlatform = false;
+  const res = await dimariaApi.get('/portal/settings' + tenantQuery());
+  const s = res.settings || {};
+  brand_name.value = s.brand_name || 'INVITEES NETWORK';
+  announce.value = s.announce || '';
+  care_phone.value = s.care_phone || '';
+  sms_auto.checked = Number(s.sms_auto) === 1;
+  sms_template.value = s.sms_template || 'INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {code}';
+  promo_mode.value = s.promo_mode || 'manual';
+  currentCopy = s.copy_overrides && Object.keys(s.copy_overrides).length ? s.copy_overrides : (s.copy || {});
+  buildCopyFields(currentCopy);
+  applyPromoPermission(res.tenant_promo_edit !== false);
+}
+
+async function loadPlatformDefaults(){
+  editingPlatform = true;
+  const res = await dimariaApi.get('/portal/platform-defaults');
+  const d = res.defaults || {};
+  announce.value = d.announce || '';
+  currentCopy = d.copy || {};
+  buildCopyFields(currentCopy);
+  toast('Editing platform defaults (SA)', true);
+}
+
+async function loadSuggestions(){
+  const res = await dimariaApi.get('/portal/promo-suggestions' + tenantQuery());
+  const items = res.suggestions || [];
+  suggestRow.innerHTML = items.map((s, i) =>
+    `<button type="button" class="chip" data-sug="${i}">${s.angle}: ${s.title}</button>`
+  ).join('') || '<span class="muted">No suggestions yet — add packages first.</span>';
+  suggestRow.querySelectorAll('[data-sug]').forEach(btn => {
+    btn.onclick = () => {
+      const s = items[Number(btn.dataset.sug)];
+      if (!s) return;
+      promo_title.value = s.title || '';
+      promo_body.value = s.body || '';
+      promo_angle.value = s.angle || 'price';
+      promo_package.value = s.package_id ? String(s.package_id) : '';
+      promo_status.value = 'active';
+      const pad = n => String(n).padStart(2,'0');
+      const start = new Date(); start.setHours(0,0,0,0);
+      const end = new Date(); end.setHours(23,59,0,0);
+      const toLocal = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+      promo_starts.value = toLocal(start);
+      promo_ends.value = toLocal(end);
+    };
+  });
+}
+
+async function loadPromos(){
+  const res = await dimariaApi.get('/portal/promos' + tenantQuery());
+  const rows = res.promos || [];
+  promoList.innerHTML = rows.length ? rows.map(p => `
+    <div class="promo-item">
+      <div><strong>${p.title}</strong> · ${p.status} · ${p.angle} · ${p.mode}</div>
+      <div class="meta">${p.body}</div>
+      <div class="meta">${p.starts_at} → ${p.ends_at}${p.site_id ? (' · site #'+p.site_id) : ''}</div>
+      <div class="inline-actions">
+        ${p.status !== 'active' ? `<button class="btn btn-ghost" type="button" data-act="${p.id}">Activate</button>` : ''}
+        ${p.status === 'active' ? `<button class="btn btn-ghost" type="button" data-pause="${p.id}">Pause</button>` : ''}
+      </div>
+    </div>
+  `).join('') : '<div class="muted">No promos yet.</div>';
+  promoList.querySelectorAll('[data-act]').forEach(btn => {
+    btn.onclick = async () => {
+      await dimariaApi.post('/portal/promos/pause', Object.assign({ id: Number(btn.dataset.act), status: 'active' }, qsTenant()));
+      await loadPromos();
+      toast('Promo activated', true);
+    };
+  });
+  promoList.querySelectorAll('[data-pause]').forEach(btn => {
+    btn.onclick = async () => {
+      await dimariaApi.post('/portal/promos/pause', Object.assign({ id: Number(btn.dataset.pause), status: 'paused' }, qsTenant()));
+      await loadPromos();
+      toast('Promo paused', true);
+    };
+  });
+}
+
+async function loadStats(){
+  const res = await dimariaApi.get('/portal/promo-stats' + tenantQuery());
+  const s = res.stats || {};
+  const keys = [
+    ['impression', 'Impressions'],
+    ['click', 'Clicks'],
+    ['pay_start', 'Pay starts'],
+    ['pay_paid', 'Paid'],
+    ['redeem', 'Redeems'],
+    ['conversion_rate', 'Conv. %'],
+  ];
+  statRow.innerHTML = keys.map(([k, label]) => `
+    <div class="stat"><span>${label}</span><b>${s[k] != null ? s[k] : 0}</b></div>
+  `).join('');
+  const by = s.by_promo || [];
+  const grouped = {};
+  by.forEach(row => {
+    const id = row.promo_id;
+    if (!grouped[id]) grouped[id] = { title: row.title || ('#'+id), angle: row.angle, events: {} };
+    grouped[id].events[row.event] = Number(row.c || 0);
+  });
+  statsByPromo.innerHTML = Object.keys(grouped).length
+    ? Object.values(grouped).map(g => `
+      <div class="promo-item">
+        <strong>${g.title}</strong> <span class="meta">${g.angle || ''}</span>
+        <div class="meta">imp ${g.events.impression||0} · click ${g.events.click||0} · pay ${g.events.pay_paid||0} · redeem ${g.events.redeem||0}</div>
+      </div>
+    `).join('')
+    : '<div class="muted">No promo events in this window.</div>';
+}
+
+saveBrandBtn.onclick = async () => {
+  try {
+    if (editingPlatform) {
+      await dimariaApi.post('/portal/platform-defaults', { announce: announce.value, copy: readCopyFields() });
+      toast('Platform defaults saved', true);
+      return;
+    }
+    const brandPayload = Object.assign({
+      brand_name: brand_name.value,
+      announce: announce.value,
+      care_phone: care_phone.value,
+      sms_auto: sms_auto.checked,
+      sms_template: sms_template.value,
+    }, qsTenant());
+    if (canEditPromos) brandPayload.promo_mode = promo_mode.value;
+    await dimariaApi.post('/portal/settings', brandPayload);
+    toast('Brand & SMS saved', true);
+  } catch (e) {
+    toast(e.message || 'Save failed', false);
+  }
 };
-load().catch(e => { msg.textContent = e.message; msg.style.color='var(--danger)'; });
+
+saveCopyBtn.onclick = async () => {
+  try {
+    const copy = readCopyFields();
+    if (editingPlatform) {
+      await dimariaApi.post('/portal/platform-defaults', { announce: announce.value, copy });
+      toast('Platform copy saved', true);
+      return;
+    }
+    await dimariaApi.post('/portal/settings', Object.assign({ copy }, qsTenant()));
+    toast('Portal words saved', true);
+  } catch (e) {
+    toast(e.message || 'Save failed', false);
+  }
+};
+
+savePromoBtn.onclick = async () => {
+  try {
+    if (!canEditPromos) { toast('Promo editing disabled by Super Admin', false); return; }
+    const payload = Object.assign({
+      title: promo_title.value.trim(),
+      body: promo_body.value.trim(),
+      angle: promo_angle.value,
+      mode: 'manual',
+      package_id: promo_package.value || null,
+      site_id: promo_site.value || null,
+      starts_at: sqlFromLocalInput(promo_starts.value) || undefined,
+      ends_at: sqlFromLocalInput(promo_ends.value) || undefined,
+      status: promo_status.value,
+      priority: Number(promo_priority.value || 0),
+    }, qsTenant());
+    await dimariaApi.post('/portal/promos', payload);
+    await loadPromos();
+    await loadStats();
+    toast('Promo saved', true);
+  } catch (e) {
+    toast(e.message || 'Promo save failed', false);
+  }
+};
+
+savePromoPermBtn.onclick = async () => {
+  try {
+    await dimariaApi.post('/admin/fees', { tenant_promo_edit: !!tenantPromoEditToggle.checked });
+    toast('Promo permission saved', true);
+  } catch (e) {
+    toast(e.message || 'Save failed', false);
+  }
+};
+
+refreshSuggestBtn.onclick = () => loadSuggestions().catch(e => toast(e.message, false));
+loadPlatformBtn.onclick = () => loadPlatformDefaults().catch(e => toast(e.message, false));
+
+tenantSelect.onchange = async () => {
+  targetTenantId = tenantSelect.value ? Number(tenantSelect.value) : null;
+  editingPlatform = false;
+  try {
+    await Promise.all([loadSettings(), loadPackagesAndSites(), loadSuggestions(), loadPromos(), loadStats()]);
+    toast('Loaded tenant #' + targetTenantId, true);
+  } catch (e) {
+    toast(e.message || 'Load failed', false);
+  }
+};
+
+(async function init(){
+  me = await dimariaApi.me().then(r => r.user || null).catch(() => null);
+  if (me && me.role === 'superadmin') {
+    consoleLabel.textContent = 'Super Admin';
+    saPromoPermCard.style.display = '';
+    await loadTenants();
+    try {
+      const fees = await dimariaApi.get('/admin/fees');
+      tenantPromoEditToggle.checked = fees.tenant_promo_edit !== false;
+    } catch (_e) {
+      tenantPromoEditToggle.checked = true;
+    }
+  }
+  // Defaults for today window (local time)
+  const pad = n => String(n).padStart(2,'0');
+  const start = new Date(); start.setHours(0,0,0,0);
+  const end = new Date(); end.setHours(23,59,0,0);
+  const toLocal = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+  promo_starts.value = toLocal(start);
+  promo_ends.value = toLocal(end);
+
+  if (me && me.role === 'superadmin' && !me.tenant_id) {
+    buildCopyFields({});
+    toast('Select a tenant or edit platform defaults', true);
+  } else {
+    await loadSettings();
+    await loadPackagesAndSites();
+    await loadSuggestions();
+    await loadPromos();
+    await loadStats();
+  }
+})().catch(e => toast(e.message || 'Failed to load', false));
 </script>
-<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'portal-settings.html', workspace: 'Workspace' }); });</script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'portal-settings.html', workspace: 'Workspace' }); if(window.inviteesSaMountNav) inviteesSaMountNav('portal-settings.html'); });</script>
 </body>
 </html>

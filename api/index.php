@@ -33,10 +33,18 @@ if ($allowOrigin !== '*') {
             . (isset($parts['port']) ? ':' . $parts['port'] : '');
     }
 }
+// Reflect trusted browser Origin (www + apex) so credentialed calls keep the session.
+$reqOrigin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($reqOrigin !== '' && preg_match('#^https?://([a-z0-9.-]+\.)?inviteescard\.com(?::\d+)?$#i', $reqOrigin)) {
+    $allowOrigin = $reqOrigin;
+} elseif ($reqOrigin !== '' && $allowOrigin !== '*' && strcasecmp($reqOrigin, $allowOrigin) === 0) {
+    $allowOrigin = $reqOrigin;
+}
 header('Access-Control-Allow-Origin: ' . ($allowOrigin === '*' ? '*' : $allowOrigin));
 header('Access-Control-Allow-Credentials: true');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Api-Token');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+header('Vary: Origin');
 if (Request::method() === 'OPTIONS') {
     http_response_code(204);
     exit;
@@ -357,11 +365,12 @@ try {
             $requireOtp = array_key_exists('require_otp_login', $data) ? (bool) $data['require_otp_login'] : null;
             $approvalMin = array_key_exists('withdraw_approval_min_tzs', $data) ? (float) $data['withdraw_approval_min_tzs'] : null;
             $floatAlert = array_key_exists('float_alert_min_tzs', $data) ? (float) $data['float_alert_min_tzs'] : null;
-            if ($service === null && $withdraw === null && $withdrawMin === null && $payoutMode === null && $requireOtp === null && $approvalMin === null && $floatAlert === null) {
+            $tenantPromoEdit = array_key_exists('tenant_promo_edit', $data) ? (bool) $data['tenant_promo_edit'] : null;
+            if ($service === null && $withdraw === null && $withdrawMin === null && $payoutMode === null && $requireOtp === null && $approvalMin === null && $floatAlert === null && $tenantPromoEdit === null) {
                 Response::error('Provide fee / security / payout settings to update', 422);
             }
             try {
-                $fees = (new PlatformFees())->set($service, $withdraw, $withdrawMin, $payoutMode, $requireOtp, $approvalMin, $floatAlert);
+                $fees = (new PlatformFees())->set($service, $withdraw, $withdrawMin, $payoutMode, $requireOtp, $approvalMin, $floatAlert, $tenantPromoEdit);
             } catch (\Throwable $e) {
                 Response::error($e->getMessage(), 422);
             }
@@ -640,6 +649,19 @@ try {
                 isset($data['device']) ? (string) $data['device'] : null,
                 isset($data['tenant_id']) ? (int) $data['tenant_id'] : null
             );
+            $promoId = (int) ($data['promo_id'] ?? 0);
+            if ($promoId > 0) {
+                try {
+                    (new \DiMaria\Services\PortalPromoService())->trackEvent(
+                        (int) ($result['tenant_id'] ?? ($data['tenant_id'] ?? 0)),
+                        $promoId,
+                        'redeem',
+                        isset($data['site_id']) ? (int) $data['site_id'] : null,
+                        isset($data['session_key']) ? (string) $data['session_key'] : null
+                    );
+                } catch (\Throwable $e) {
+                }
+            }
             Response::ok(['data' => $result], 'Voucher redeemed');
         })(),
 

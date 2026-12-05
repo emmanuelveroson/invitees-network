@@ -75,6 +75,10 @@ final class PaymentService
                     'raw' => $result['raw'] ?? null,
                     'push' => $result['push'] ?? null,
                 ];
+                $promoId = isset($payload['promo_id']) ? (int) $payload['promo_id'] : 0;
+                if ($promoId > 0) {
+                    $meta['promo_id'] = $promoId;
+                }
                 $soldBy = isset($payload['sold_by']) ? (int) $payload['sold_by'] : null;
                 try {
                     $ins = $this->db->prepare(
@@ -110,8 +114,27 @@ final class PaymentService
                         $status === 'paid' ? date('Y-m-d H:i:s') : null,
                     ]);
                 }
+                $paymentId = (int) $this->db->lastInsertId();
+                if ($promoId > 0) {
+                    try {
+                        (new PortalPromoService($this->db))->trackEvent(
+                            $tenantId,
+                            $promoId,
+                            'pay_start',
+                            isset($payload['site_id']) ? (int) $payload['site_id'] : null,
+                            isset($payload['session_key']) ? (string) $payload['session_key'] : null
+                        );
+                    } catch (\Throwable $e) {
+                    }
+                }
+                if ($status === 'paid' && $promoId > 0) {
+                    try {
+                        (new PortalPromoService($this->db))->trackEvent($tenantId, $promoId, 'pay_paid');
+                    } catch (\Throwable $e) {
+                    }
+                }
                 return [
-                    'payment_id' => (int) $this->db->lastInsertId(),
+                    'payment_id' => $paymentId,
                     'gateway' => $gateway->code(),
                     'reference' => $result['reference'] ?? null,
                     'status' => $status,
@@ -309,9 +332,18 @@ final class PaymentService
             $phone = (string) ($payment['phone'] ?? '');
             $settings = (new PortalSettingsService($this->db))->get($tenantId);
             if ($phone !== '' && !empty($settings['sms_auto'])) {
+                $brand = (string) ($settings['brand_name'] ?? 'INVITEES NETWORK');
                 $tpl = (string) ($settings['sms_template'] ?? 'INVITEES NETWORK: malipo yamethibitishwa. Voucher yako: {code}');
-                $msg = str_replace(['{code}', '{brand}'], [$code, 'INVITEES NETWORK'], $tpl);
+                $msg = str_replace(['{code}', '{brand}'], [$code, $brand], $tpl);
                 (new SmsService())->send($phone, $msg);
+            }
+
+            $promoId = (int) ($meta['promo_id'] ?? 0);
+            if ($promoId > 0) {
+                try {
+                    (new PortalPromoService($this->db))->trackEvent($tenantId, $promoId, 'pay_paid');
+                } catch (\Throwable $e) {
+                }
             }
         }
 

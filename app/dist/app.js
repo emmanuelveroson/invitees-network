@@ -50,11 +50,13 @@ function footer() {
       <div class="footer-inner">
         <div class="footer-about">
           <a class="brand footer-brand" href="${abs("/")}" aria-label="INVITEES NETWORK home"><img class="brand-logo" src="${abs("/invitees-network-logo.png")}" alt="INVITEES NETWORK" width="140" height="40" /></a>
-          <p>WiFi billing for Tanzanian operators - hotspots, vouchers, mobile money, and partner commissions. No monthly packages.</p>
+          <p>WiFi billing for Tanzanian operators — hotspots, vouchers, mobile money, and partner commissions. No monthly packages.</p>
         </div>
-        <div class="footer-column"><h3>Company</h3><ul><li><a href="${abs("/about")}">About</a></li><li><a href="${abs("/pricing")}">How we charge</a></li><li><a href="${abs("/contact")}">Contact</a></li></ul></div>
-        <div class="footer-column"><h3>Product</h3><ul><li><a href="${abs("/become-wakala")}">Partner program</a></li><li><a href="${abs("/pages/auth/login.html")}">Sign in</a></li><li><a href="${abs("/pages/portal.html")}">Captive portal</a></li></ul></div>
-        <div class="footer-column"><h3>Support</h3><ul><li><a href="mailto:info@inviteesnetwork.com">info@inviteesnetwork.com</a></li><li><a href="tel:+255745745009">+255 745 745 009</a></li></ul></div>
+        <div class="footer-links">
+          <div class="footer-column"><h3>Company</h3><ul><li><a href="${abs("/about")}">About</a></li><li><a href="${abs("/pricing")}">How we charge</a></li><li><a href="${abs("/contact")}">Contact</a></li></ul></div>
+          <div class="footer-column"><h3>Product</h3><ul><li><a href="${abs("/become-wakala")}">Partner program</a></li><li><a href="${abs("/pages/auth/login.html")}">Sign in</a></li><li><a href="${abs("/pages/portal.html")}">Captive portal</a></li></ul></div>
+          <div class="footer-column footer-column-support"><h3>Support</h3><ul><li><a href="mailto:info@inviteesnetwork.com">info@inviteesnetwork.com</a></li><li><a href="tel:+255745745009">+255 745 745 009</a></li></ul></div>
+        </div>
       </div>
       <div class="footer-bottom"><span>© 2026 INVITEES NETWORK.</span><span data-fee-footer>Pay only when you earn - live usage fees.</span></div>
     </footer>`;

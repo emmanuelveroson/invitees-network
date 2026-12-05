@@ -94,7 +94,173 @@ final class SmsService
             'otp' => true,
             'sms_type' => 'otp',
             'idempotency_key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+            'timeout' => 12,
         ]);
+    }
+
+    /**
+     * Send OTP SMS and optional branded email in parallel.
+     *
+     * @param array{subject:string,html:string,text:string}|null $emailTpl
+     * @return array{sms:array,email:?array}
+     */
+    public function sendOtpWithOptionalEmail(
+        string $phone,
+        string $code,
+        string $purpose = 'signup',
+        ?string $email = null,
+        ?array $emailTpl = null
+    ): array {
+        $mins = (int) env('OTP_TTL_MINUTES', 10);
+        $msg = "INVITEES NETWORK OTP: {$code}. Valid for {$mins} minutes. Do not share this code.";
+        $phone = $this->normalizePhone($phone);
+
+        $smsJob = null;
+        $mailJob = null;
+        $provider = null;
+        foreach ($this->buildProviders() as $p) {
+            if ($p->configured() && $p->name() === 'rodsms') {
+                $provider = $p;
+                break;
+            }
+            if ($p->configured() && $provider === null) {
+                $provider = $p;
+            }
+        }
+
+        $jobs = [];
+        $map = [];
+        if ($provider instanceof \DiMaria\Sms\RodSmsProvider) {
+            $key = (string) env('RODSMS_API_KEY', '');
+            $sender = (string) env('RODSMS_SENDER_ID', env('SMS_SENDER_ID', 'INVITEES'));
+            $jobs[] = [
+                'method' => 'POST',
+                'url' => 'https://www.rodsms.com/api/v1/messages',
+                'json' => [
+                    'sender_id' => $sender,
+                    'recipient' => $phone,
+                    'message' => $msg,
+                    'sms_type' => 'otp',
+                ],
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $key,
+                    'Accept' => 'application/json',
+                    'Idempotency-Key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+                ],
+                'timeout' => 12,
+            ];
+            $map[] = 'sms';
+        }
+
+        $email = $email !== null ? trim($email) : '';
+        $apiKey = trim((string) env('RESEND_API_KEY', ''));
+        if ($email !== '' && $apiKey !== '' && is_array($emailTpl)) {
+            $fromEmail = (string) env('MAIL_FROM', 'noreply@inviteescard.com');
+            $fromName = (string) env('MAIL_FROM_NAME', 'INVITEES NETWORK');
+            $from = $fromName !== '' ? "{$fromName} <{$fromEmail}>" : $fromEmail;
+            $jobs[] = [
+                'method' => 'POST',
+                'url' => 'https://api.resend.com/emails',
+                'json' => [
+                    'from' => $from,
+                    'to' => [$email],
+                    'subject' => (string) ($emailTpl['subject'] ?? 'INVITEES NETWORK OTP'),
+                    'html' => (string) ($emailTpl['html'] ?? ''),
+                    'text' => (string) ($emailTpl['text'] ?? ''),
+                ],
+                'headers' => [
+                    'Authorization' => 'Bearer ' . $apiKey,
+                    'Accept' => 'application/json',
+                ],
+                'timeout' => 12,
+            ];
+            $map[] = 'email';
+        }
+
+        $sms = ['ok' => false, 'provider' => null, 'attempts' => []];
+        $mail = null;
+
+        if ($jobs !== []) {
+            $results = \DiMaria\Http\HttpClient::requestMany($jobs);
+            foreach ($map as $i => $kind) {
+                $res = $results[$i] ?? ['ok' => false, 'json' => null, 'error' => 'no response', 'status' => 0, 'body' => ''];
+                if ($kind === 'sms') {
+                    $ok = $res['ok'] && (($res['json']['success'] ?? false) === true);
+                    $sms = [
+                        'ok' => $ok,
+                        'provider' => 'rodsms',
+                        'attempts' => [[
+                            'ok' => $ok,
+                            'provider' => 'rodsms',
+                            'message' => $ok
+                                ? 'SMS queued'
+                                : (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'SMS send failed')),
+                        ]],
+                    ];
+                    $this->logSms('rodsms', $phone, $ok, $ok ? 'SMS queued' : (string) (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'fail')));
+                } else {
+                    $ok = !empty($res['ok']);
+                    $mail = [
+                        'ok' => $ok,
+                        'message' => $ok ? 'Email sent' : (($res['json']['message'] ?? null) ?: ($res['error'] ?: 'Email send failed')),
+                        'id' => (string) (($res['json']['id'] ?? '')),
+                    ];
+                    $this->logEmail($email, (int) ($res['status'] ?? 0), (string) ($res['body'] ?? ''));
+                }
+            }
+        } else {
+            // Fallbacks: dry-run SMS and/or sequential helpers
+            $sms = $this->send($phone, $msg, [
+                'otp' => true,
+                'sms_type' => 'otp',
+                'idempotency_key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+            ]);
+            if ($email !== '' && is_array($emailTpl)) {
+                $mail = (new MailService())->send(
+                    $email,
+                    (string) ($emailTpl['subject'] ?? 'INVITEES NETWORK OTP'),
+                    (string) ($emailTpl['html'] ?? ''),
+                    (string) ($emailTpl['text'] ?? null)
+                );
+            }
+        }
+
+        // If RodSMS parallel path failed to configure but another provider exists, use sequential SMS.
+        if (empty($sms['ok']) && $provider && !($provider instanceof \DiMaria\Sms\RodSmsProvider)) {
+            $sms = $this->send($phone, $msg, [
+                'otp' => true,
+                'sms_type' => 'otp',
+                'idempotency_key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+            ]);
+        }
+
+        return ['sms' => $sms, 'email' => $mail];
+    }
+
+    private function logSms(string $provider, string $phone, bool $ok, string $message): void
+    {
+        $logDir = dirname(__DIR__, 2) . '/storage/logs';
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0775, true);
+        }
+        file_put_contents(
+            $logDir . '/sms.log',
+            sprintf("[%s] provider=%s to=%s ok=%s msg=%s\n", date('c'), $provider, $phone, $ok ? '1' : '0', $message),
+            FILE_APPEND
+        );
+    }
+
+    private function logEmail(string $to, int $http, string $body): void
+    {
+        $logDir = dirname(__DIR__, 2) . '/storage/logs';
+        if (!is_dir($logDir)) {
+            mkdir($logDir, 0775, true);
+        }
+        file_put_contents(
+            $logDir . '/email.log',
+            sprintf("[%s] to=%s http=%d body=%s\n", date('c'), $to, $http, $body),
+            FILE_APPEND
+        );
     }
 
     /** @return list<array{name:string,configured:bool}> */

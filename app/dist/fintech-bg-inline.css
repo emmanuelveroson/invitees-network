@@ -7,15 +7,19 @@
 }
 
 /* Soft scene: fill height, pin subject, avoid aggressive cover crop */
-html, body{
+html{
   background-color:#05070c;
+  min-height:100%;
+}
+html, body{
+  background-color:transparent;
 }
 
 body.auth-fintech,
 [data-theme="ops"] body,
 body{
   position:relative;
-  background-color:#05070c !important;
+  background-color:transparent !important;
   background-image:none !important;
 }
 
@@ -24,7 +28,7 @@ body::before{
   content:"";
   position:fixed;
   inset:0;
-  z-index:-2;
+  z-index:0;
   pointer-events:none;
   background-color:#05070c;
   background-image:
@@ -70,3 +74,4 @@ body::before{
     background-position: center top, center 18%;
   }
 }
+#app, .site-header, main, .site-footer, .home-hero, .auth-wrap, .center-screen{ position:relative; z-index:1; }

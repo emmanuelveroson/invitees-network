@@ -90,30 +90,41 @@
     initProfileMenu();
 
     if(apiReady()){
-      dimariaApi.me().then(res=>{
-        if(res.user){
-          const next = mirrorUser(res.user);
-          if(allowed && !allowed.includes(next.role)){
+      const syncMe = (attempt) => {
+        dimariaApi.me().then(res=>{
+          if(res.user){
+            const next = mirrorUser(res.user);
+            if(allowed && !allowed.includes(next.role)){
+              location.replace("auth/login.html");
+              return;
+            }
+            const nm = next.name || next.who || displayName;
+            document.querySelectorAll(".profile-chip .who, .profile-dropdown .who, .pd-head .pd-name").forEach(el=>{
+              el.textContent = nm;
+            });
+            document.querySelectorAll(".profile-chip .avatar").forEach(el=>{
+              el.textContent = next.initials || (nm[0]||"U").toUpperCase();
+            });
+            const rl = (ROLES[next.role] && ROLES[next.role].label) || next.who || next.role || "";
+            document.querySelectorAll(".profile-chip .role, .profile-dropdown .role, .pd-head .pd-role").forEach(el=>{
+              if(rl) el.textContent = rl;
+            });
+            initProfileMenu();
+          }
+        }).catch((err)=>{
+          const status = err && err.status;
+          // Only force logout on real unauthenticated — not network/5xx blips.
+          if(status === 401){
+            clearSession();
             location.replace("auth/login.html");
             return;
           }
-          const nm = next.name || next.who || displayName;
-          document.querySelectorAll(".profile-chip .who, .profile-dropdown .who, .pd-head .pd-name").forEach(el=>{
-            el.textContent = nm;
-          });
-          document.querySelectorAll(".profile-chip .avatar").forEach(el=>{
-            el.textContent = next.initials || (nm[0]||"U").toUpperCase();
-          });
-          const rl = (ROLES[next.role] && ROLES[next.role].label) || next.who || next.role || "";
-          document.querySelectorAll(".profile-chip .role, .profile-dropdown .role, .pd-head .pd-role").forEach(el=>{
-            if(rl) el.textContent = rl;
-          });
-          initProfileMenu();
-        }
-      }).catch(()=>{
-        clearSession();
-        location.replace("auth/login.html");
-      });
+          if((attempt || 0) < 1){
+            setTimeout(() => syncMe((attempt || 0) + 1), 700);
+          }
+        });
+      };
+      syncMe(0);
     }
     return s;
   }
@@ -351,7 +362,7 @@
           if(res.needs_otp || (res.data && res.data.needs_otp)){
             const d = res.data || res;
             localStorage.setItem(PENDING_KEY, JSON.stringify({
-              role: "superadmin",
+              role: d.role || "superadmin",
               phone: d.phone,
               email_hint: d.email_hint || null,
               phone_hint: d.phone_hint || null,
@@ -361,6 +372,7 @@
               otp_demo: d.otp_demo || null,
               ctx: "login",
             }));
+            // Keep real E.164 phone in query for verify; UI shows phone_hint from pending.
             const qsPhone = encodeURIComponent(d.phone || "");
             location.href = "verify-otp.html?ctx=login&phone="+qsPhone;
             return;
@@ -526,8 +538,9 @@
       try{
         if(apiReady()){
           const purpose = ctx === "reset" ? "reset" : (ctx === "login" ? "login" : "signup");
+          const phoneForVerify = (pending && pending.phone) || qs("phone") || "";
           const res = await dimariaApi.verifyOtp({
-            phone: qs("phone") || (pending && pending.phone) || "",
+            phone: phoneForVerify,
             code,
             purpose,
           });
