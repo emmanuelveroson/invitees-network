@@ -1,5 +1,5 @@
 /* ============================================================
-   DI MARIA WI-FI — THEME TOKENS
+   DI MARIA WI-FI  -  THEME TOKENS
    Four selectable themes, switched via [data-theme] on <html>
    ============================================================ */
 
@@ -13,7 +13,7 @@
 }
 
 /* ---------------------------------------------------------
-   THEME 1 — "SERENGETI"  (light, warm-professional, teal/gold)
+   THEME 1  -  "SERENGETI"  (light, warm-professional, teal/gold)
 --------------------------------------------------------- */
 [data-theme="serengeti"]{
   --bg: #F3F6F5;
@@ -44,7 +44,7 @@
 }
 
 /* ---------------------------------------------------------
-   THEME 2 — "USIKU"  (night glass · 3D depth · neon teal/violet)
+   THEME 2  -  "USIKU"  (night glass · 3D depth · neon teal/violet)
 --------------------------------------------------------- */
 [data-theme="usiku"]{
   --bg: #060912;
@@ -76,7 +76,7 @@
 }
 
 /* ---------------------------------------------------------
-   THEME 3 — "ANGA"  (vibrant gradient · glossy 3D extrusion)
+   THEME 3  -  "ANGA"  (vibrant gradient · glossy 3D extrusion)
 --------------------------------------------------------- */
 [data-theme="anga"]{
   --bg: #120A2E;
@@ -108,38 +108,78 @@
 }
 
 /* ---------------------------------------------------------
-   THEME 4 — "INVITEES"  (navy + orange — from marketing site)
+   THEME 4  -  "INVITEES"  (navy + orange  -  from marketing site)
 --------------------------------------------------------- */
 [data-theme="invitees"]{
-  --bg: #F9FAFB;
-  --bg-image: radial-gradient(1000px 560px at 100% -8%, rgba(245,114,0,.08) 0%, transparent 55%),
-              radial-gradient(800px 500px at -5% 105%, rgba(0,21,100,.06) 0%, transparent 55%);
-  --sidebar-bg: linear-gradient(180deg, #001564 0%, #00103f 100%);
-  --sidebar-text: #D7DEF5;
-  --sidebar-text-dim: #8E9BC8;
-  --sidebar-active: linear-gradient(90deg, #F57200 0%, #E06500 100%);
+  --bg: #F3F4F6;
+  --bg-image: none;
+  --sidebar-bg: linear-gradient(180deg, #1E3A8A 0%, #152C6B 100%);
+  --sidebar-text: #F8FAFC;
+  --sidebar-text-dim: #93A4C7;
+  --sidebar-active: #FFFFFF;
+  --sidebar-active-text: #1E3A8A;
   --surface: #FFFFFF;
-  --surface-2: #F3F5F9;
+  --surface-2: #F8FAFC;
   --border: #E5E7EB;
-  --text: #101828;
-  --text-dim: #4A5565;
+  --text: #0F172A;
+  --text-dim: #64748B;
   --accent: #F57200;
-  --accent-2: #001564;
+  --accent-2: #1E3A8A;
   --accent-grad: linear-gradient(135deg,#F57200 0%, #E06500 100%);
-  --success: #008236;
-  --warning: #973C00;
+  --success: #067647;
+  --warning: #B54708;
   --danger: #B42318;
   --info: #175CD3;
-  --shadow-card: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px -1px rgba(0,0,0,.06);
-  --shadow-pop: 0 20px 40px -18px rgba(245,114,0,.45);
-  --glass-surface: rgba(255,255,255,.82);
-  --glass-border: rgba(16,24,40,.08);
-  --chart-grid: rgba(16,24,40,.08);
+  --shadow-card: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.1);
+  --shadow-pop: 0 16px 36px -16px rgba(30,58,138,.28);
+  --glass-surface: rgba(255,255,255,.92);
+  --glass-border: rgba(15,23,42,.06);
+  --chart-grid: rgba(15,23,42,.08);
   --scheme: light;
 }
 
 /* ---------------------------------------------------------
-   THEME 5 — "ZANZIBAR"  (warm cream · black nav · amber accent)
+   THEME  -  "OPS" / FINTECH  (RodLink light: navy chrome + white workspace)
+--------------------------------------------------------- */
+[data-theme="ops"]{
+  --bg: #F3F4F6;
+  --bg-image: none;
+  --bg-size: auto;
+  --bg-position: center;
+  --sidebar-bg: linear-gradient(180deg, #1E3A8A 0%, #152C6B 100%);
+  --sidebar-text: #F8FAFC;
+  --sidebar-text-dim: #93A4C7;
+  --sidebar-active: #FFFFFF;
+  --sidebar-active-text: #1E3A8A;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --border: #E5E7EB;
+  --text: #0F172A;
+  --text-dim: #64748B;
+  --accent: #F57200;
+  --accent-2: #1E3A8A;
+  --accent-grad: linear-gradient(135deg,#F57200 0%, #E06500 100%);
+  --success: #067647;
+  --warning: #B54708;
+  --danger: #B42318;
+  --info: #175CD3;
+  --shadow-card: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -12px rgba(15,23,42,.1);
+  --shadow-pop: 0 16px 36px -16px rgba(30,58,138,.28);
+  --glass-surface: rgba(255,255,255,.94);
+  --glass-border: rgba(15,23,42,.06);
+  --chart-grid: rgba(15,23,42,.08);
+  --scheme: light;
+}
+[data-theme="ops"] body,
+.ops-body{
+  background-color: var(--bg);
+  background-image: none;
+  background-attachment: scroll;
+  background-repeat: no-repeat;
+}
+
+/* ---------------------------------------------------------
+   THEME 5  -  "ZANZIBAR"  (warm cream · black nav · amber accent)
 --------------------------------------------------------- */
 [data-theme="zanzibar"]{
   --bg: #F4EEE1;

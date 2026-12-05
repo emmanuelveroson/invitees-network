@@ -1,7 +1,12 @@
 (function(){
-  const THEMES = ["invitees","serengeti","usiku","anga","zanzibar"];
-  const saved = localStorage.getItem("dimaria-theme") || "invitees";
-  document.documentElement.setAttribute("data-theme", THEMES.includes(saved) ? saved : "invitees");
+  const THEMES = ["invitees","serengeti","usiku","anga","zanzibar","ops"];
+  const locked = document.documentElement.getAttribute("data-lock-theme");
+  if (locked && THEMES.includes(locked)) {
+    document.documentElement.setAttribute("data-theme", locked);
+  } else {
+    const saved = localStorage.getItem("dimaria-theme") || "invitees";
+    document.documentElement.setAttribute("data-theme", THEMES.includes(saved) ? saved : "invitees");
+  }
 
   function applyDots(){
     document.querySelectorAll(".theme-dot").forEach(d=>{
@@ -10,6 +15,7 @@
   }
 
   function setTheme(t){
+    if (document.documentElement.getAttribute("data-lock-theme")) return;
     document.documentElement.setAttribute("data-theme", t);
     localStorage.setItem("dimaria-theme", t);
     applyDots();

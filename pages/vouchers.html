@@ -1,44 +1,44 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Voucher Generator — INVITEES NETWORK</title>
+<title>Voucher Generator  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
 
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div class="brand-name">INVITEES<span>Business Owner Console</span></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
     </div>
-    <a class="nav-home-link" href="/"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-
-    <div class="nav-group-label">Biashara</div>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item" href="router-health.html"><i data-lucide="router"></i>Routers</a>
-    <a class="nav-item" href="payment-settings.html"><i data-lucide="credit-card"></i>Payments</a>
-    <a class="nav-item active" href="vouchers.html"><i data-lucide="ticket"></i>Vouchers</a>
-    <a class="nav-item" href="wallet.html"><i data-lucide="wallet"></i>Wallet</a>
-    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support</a>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
     <div class="topbar">
-      <div><h1>Voucher Generator</h1><div class="sub">Tengeneza na fuatilia vocha · INVITEES NETWORK</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Voucher Generator</h1><div class="sub">Tengeneza na fuatilia vocha · INVITEES NETWORK</div></div>
+      </div>
       <div class="topbar-right">
-        <div class="theme-switch">
-          <div class="theme-dot" data-t="invitees"></div>
-          <div class="theme-dot" data-t="serengeti"></div>
-          <div class="theme-dot" data-t="usiku"></div>
-          <div class="theme-dot" data-t="anga"></div>
-        </div>
         <div class="profile-menu">
           <div class="profile-chip"><div class="avatar">U</div><div><div class="who">User</div><div class="role">Owner</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
           <div class="profile-dropdown">
@@ -50,10 +50,10 @@
 
     <div class="content">
       <div class="pill-stats">
-        <div class="pill-stat"><div class="pv" data-stat="vouchers">—</div><div class="pl">Vocha Zote</div></div>
-        <div class="pill-stat"><div class="pv" style="color:var(--success)" data-stat="vouchers-redeemed">—</div><div class="pl">Zimetumika</div></div>
-        <div class="pill-stat"><div class="pv" style="color:var(--info)" data-stat="vouchers-available">—</div><div class="pl">Haijatumika</div></div>
-        <div class="pill-stat"><div class="pv" style="color:var(--accent)" data-stat="wallet">—</div><div class="pl">Wallet</div></div>
+        <div class="pill-stat"><div class="pv" data-stat="vouchers"> - </div><div class="pl">Vocha Zote</div></div>
+        <div class="pill-stat"><div class="pv" style="color:var(--success)" data-stat="vouchers-redeemed"> - </div><div class="pl">Zimetumika</div></div>
+        <div class="pill-stat"><div class="pv" style="color:var(--info)" data-stat="vouchers-available"> - </div><div class="pl">Haijatumika</div></div>
+        <div class="pill-stat"><div class="pv" style="color:var(--accent)" data-stat="wallet"> - </div><div class="pl">Wallet</div></div>
       </div>
 
       <div class="grid g-2" style="align-items:start;">
@@ -75,7 +75,17 @@
 
         <div class="card">
           <div class="card-head"><h3>Codes zilizotengenezwa sasa</h3></div>
-          <div id="newCodes" class="hint">Bado hakuna — generate ili uone codes hapa.</div>
+          <div id="newCodes" class="hint">Bado hakuna  -  generate ili uone codes hapa.</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="card-head"><h3>Print batches (A4 tear-off)</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Batch</th><th>Package</th><th>Qty</th><th>Created</th><th></th></tr></thead>
+            <tbody id="batchRows"><tr><td colspan="5" class="hint">Inapakia…</td></tr></tbody>
+          </table>
         </div>
       </div>
 
@@ -92,10 +102,15 @@
   </main>
 </div>
 
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/dashboard.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/dashboard.js?v=20261204wg"></script>
 <script>
   dimariaGuard();
   let selectedPkg = null;
@@ -140,18 +155,44 @@
     tb.innerHTML = rows.map(v=>`
       <tr>
         <td class="mono">${v.code}</td>
-        <td>${v.package_name || '—'}</td>
+        <td>${v.package_name || ' - '}</td>
         <td>${inviteesMoney(v.price_tzs)}</td>
         <td>${badgeFor(v.status)}</td>
         <td>${(v.created_at||'').slice(0,16)}</td>
       </tr>`).join('');
   }
 
+  async function loadBatches(){
+    const tb = document.getElementById('batchRows');
+    try{
+      const res = await dimariaApi.get('/vouchers/batches');
+      const rows = res.batches || [];
+      if(!rows.length){
+        tb.innerHTML = '<tr><td colspan="5" class="hint">No batches yet - generate vouchers to print.</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows.map(b=>{
+        const code = b.batch_code || b.batch || '';
+        return `<tr>
+          <td class="mono">${code}</td>
+          <td>${b.package_name||'-'}</td>
+          <td>${b.quantity||'-'}</td>
+          <td>${String(b.created_at||'').slice(0,16)}</td>
+          <td><a class="btn btn-ghost btn-sm" target="_blank" href="voucher-print.html?batch=${encodeURIComponent(code)}">Reprint PDF</a></td>
+        </tr>`;
+      }).join('');
+    }catch(e){
+      tb.innerHTML = '<tr><td colspan="5" class="hint">'+(e.message||'Could not load batches')+'</td></tr>';
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'vouchers.html', workspace: 'Vouchers' });
     try{
       await inviteesLoadDashboard();
       await loadPackages();
       await loadVouchers();
+      await loadBatches();
     }catch(e){
       document.getElementById('voucherRows').innerHTML = '<tr><td colspan="5" style="color:var(--danger)">'+(e.message||'Error')+'</td></tr>';
     }
@@ -170,6 +211,7 @@
         msg.style.color = 'var(--success)';
         await inviteesLoadDashboard();
         await loadVouchers();
+        await loadBatches();
       }catch(err){
         msg.textContent = err.message || 'Failed';
         msg.style.color = 'var(--danger)';

@@ -1,29 +1,40 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>System Settings — INVITEES NETWORK</title>
+<title>System Settings  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin</span></div>
     </div>
     <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-    <div class="nav-group-label">Platform</div>
     <div data-sa-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Super Admin</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>System Settings</h1><div class="sub">Integrations and platform configuration</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>System Settings</h1><div class="sub">Integrations and platform configuration</div></div>
       <div class="topbar-right">
         <div class="profile-menu">
           <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div></div>
@@ -40,50 +51,179 @@
         <div class="card-head"><h3>Integrations</h3></div>
         <div id="integBox" class="hint">Inapakia…</div>
       </div>
-      <div class="card">
-        <div class="card-head"><h3>MikroTik auto-provision</h3></div>
-        <p class="hint">Set <code>MIKROTIK_HOST</code>, <code>MIKROTIK_USER</code>, and <code>MIKROTIK_PASS</code> in server <code>.env</code> to auto-register the core router and push the <b>invitees</b> hotspot profile. Leave blank until credentials are ready.</p>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Router auto-provision</h3></div>
+        <p class="hint">Set router host, user, and password in the server environment to auto-register the core router and push the invitees hotspot profile. Leave blank until credentials are ready.</p>
         <div id="mkBox" class="hint" style="margin-top:10px;">Checking…</div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Security · Two-factor login</h3></div>
+        <p class="hint">Require SMS/email OTP after password for every role (Super Admin always uses OTP).</p>
+        <label class="check-row" style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+          <input type="checkbox" id="requireOtpLogin" />
+          <span>Require OTP login for all accounts</span>
+        </label>
+        <button class="btn btn-primary" id="saveSecurityBtn" type="button" style="margin-top:12px;">Save security</button>
+        <p id="securityMsg" class="hint" style="margin-top:10px;"></p>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Database backups</h3></div>
+        <p class="hint">Create an on-server backup under storage/backups. Download copies for off-site storage.</p>
+        <button class="btn btn-primary" id="backupBtn" type="button" style="margin-top:12px;">Create backup now</button>
+        <p id="backupMsg" class="hint" style="margin-top:10px;"></p>
+        <div id="backupList" class="hint" style="margin-top:12px;"></div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Reconciliation snapshot</h3></div>
+        <div id="reconcileBox" class="hint">Inapakia…</div>
+        <button class="btn btn-ghost" id="expireSessionsBtn" type="button" style="margin-top:10px;">Run session expiry now</button>
+        <p id="expireMsg" class="hint" style="margin-top:8px;"></p>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3>Recent audit log</h3></div>
+        <div id="auditBox" class="hint">Inapakia…</div>
+        <p class="hint" style="margin-top:10px;"><a class="link" href="audit-logs.html">Open full audit log →</a></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Clean demo / seed data</h3></div>
+        <p class="hint">Setup seed created a fake “INVITEES Demo Hotspot” with TZS 150,000 wallet and empty Partner tenants. That is why Super Admin showed tenants = 3 and wallet = 150,000 on a fresh launch. Remove them here so numbers show only real businesses.</p>
+        <button class="btn btn-danger" id="purgeDemoBtn" type="button" style="margin-top:12px;">Remove demo tenants &amp; fake wallet</button>
+        <p id="purgeMsg" class="hint" style="margin-top:10px;"></p>
       </div>
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script src="../assets/js/sa-nav.js"></script>
 <script>
   dimariaGuard('superadmin');
   inviteesSaMountNav('system-settings.html');
+  async function loadBackups(){
+    try{
+      const res = await dimariaApi.get('/admin/backups');
+      const rows = res.backups || [];
+      if(!rows.length){
+        document.getElementById('backupList').textContent = 'No backups yet.';
+        return;
+      }
+      document.getElementById('backupList').innerHTML = rows.slice(0,8).map(b => {
+        const kb = Math.round((b.size||0)/1024);
+        const href = (window.INVITEES_BASE||'') + '/api/admin/backups/download?file=' + encodeURIComponent(b.file);
+        return `<div class="list-row"><div class="name">${b.file}<div class="meta">${kb} KB · ${b.created_at||''}</div></div><a class="link" href="${href}">Download</a></div>`;
+      }).join('');
+    }catch(e){
+      document.getElementById('backupList').textContent = e.message||'Failed';
+    }
+  }
   document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'system-settings.html', workspace: 'Workspace' });
     try{
       const fees = await dimariaApi.get('/admin/fees');
       document.getElementById('feeBox').innerHTML =
         `<div class="list-row"><div class="name">Service commission<div class="meta">Per successful transaction</div></div><b>${fees.service_fee_percent}%</b></div>` +
         `<div class="list-row"><div class="name">Withdrawal fee<div class="meta">Per wallet cash-out</div></div><b>${fees.withdraw_fee_percent}%</b></div>` +
+        `<div class="list-row"><div class="name">Payout mode<div class="meta">Wallet cash-out rail</div></div><b>${fees.payout_mode||'auto'}</b></div>` +
         `<div class="list-row"><div class="name">Packages / subscriptions<div class="meta">Removed from product</div></div><span class="badge ok">Usage only</span></div>`;
+      document.getElementById('requireOtpLogin').checked = !!fees.require_otp_login;
     }catch(e){ document.getElementById('feeBox').textContent = e.message||'Failed'; }
+    try{
+      const rec = await dimariaApi.get('/admin/reconcile');
+      const floatLow = !!(rec.float && rec.float.float_low);
+      document.getElementById('reconcileBox').innerHTML =
+        `<div class="list-row"><div class="name">Pending payments</div><b>${rec.payments_pending||0}</b></div>` +
+        `<div class="list-row"><div class="name">Failed payments</div><b>${rec.payments_failed||0}</b></div>` +
+        `<div class="list-row"><div class="name">Paid today</div><b>TZS ${Number(rec.paid_today_tzs||0).toLocaleString()}</b></div>` +
+        `<div class="list-row"><div class="name">Open withdrawals</div><b>${rec.withdrawals_open||0}</b></div>` +
+        `<div class="list-row"><div class="name">Payout float</div><b>${rec.float?.display||('TZS '+Number(rec.float?.available||0).toLocaleString())}${floatLow?' · LOW':''}</b></div>`;
+    }catch(e){ document.getElementById('reconcileBox').textContent = e.message||'Failed'; }
+    try{
+      const audit = await dimariaApi.get('/admin/audit-logs?limit=8');
+      const logs = audit.logs || [];
+      document.getElementById('auditBox').innerHTML = logs.length
+        ? logs.map(l => `<div class="list-row"><div class="name">${l.action}<div class="meta">${l.actor_name||'system'} · ${l.created_at||''}</div></div></div>`).join('')
+        : 'No audit events yet.';
+    }catch(e){ document.getElementById('auditBox').textContent = e.message||'Failed'; }
+    await loadBackups();
     try{
       const integ = await dimariaApi.get('/integrations/status');
       const rows = [
-        ['SMS (RodSMS → Beem)', integ.sms],
-        ['Email (Resend)', integ.email],
-        ['Snippe', integ.snippe],
+        ['SMS', integ.sms],
+        ['Email', integ.email],
+        ['WhatsApp', integ.whatsapp],
+        ['Browser alerts', integ.browser_push],
+        ['Off-site backups', integ.backups_offsite],
+        ['Payments', integ.payments || integ.snippe],
         ['Hosting', integ.hosting],
-        ['MikroTik', integ.mikrotik || integ.router || null],
+        ['Routers', integ.mikrotik || integ.router || null],
       ];
       document.getElementById('integBox').innerHTML = rows.map(([label, val])=>{
         const ok = val && (val.configured === true || val.ok === true || (val.providers && val.providers.length) || val.provider);
-        const detail = val == null ? 'Not reported' : (typeof val === 'object' ? JSON.stringify(val) : String(val));
-        return `<div class="list-row"><div class="name">${label}<div class="meta" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${detail}</div></div><span class="badge ${ok?'ok':'warn'}">${ok?'Ready':'Check'}</span></div>`;
+        const detail = ok ? 'Connected' : 'Needs setup';
+        return `<div class="list-row"><div class="name">${label}<div class="meta">${detail}</div></div><span class="badge ${ok?'ok':'warn'}">${ok?'Ready':'Check'}</span></div>`;
       }).join('');
       const mk = integ.mikrotik || integ.router;
       document.getElementById('mkBox').textContent = mk
-        ? JSON.stringify(mk)
-        : 'Host/pass not configured in integrations payload — set MIKROTIK_* in .env when ready.';
+        ? 'Router automation connected.'
+        : 'Router host credentials not configured yet.';
     }catch(e){
       document.getElementById('integBox').textContent = e.message||'Failed';
       document.getElementById('mkBox').textContent = e.message||'Failed';
+    }
+  });
+  document.getElementById('expireSessionsBtn')?.addEventListener('click', async ()=>{
+    const msg = document.getElementById('expireMsg');
+    msg.textContent = 'Running…'; msg.style.color = '';
+    try{
+      const res = await dimariaApi.post('/admin/expire-sessions', {});
+      msg.style.color = 'var(--success)';
+      msg.textContent = `Expired customers ${res.customers||0}, sessions ${res.sessions||0}.`;
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Failed';
+    }
+  });
+  document.getElementById('saveSecurityBtn')?.addEventListener('click', async ()=>{
+    const msg = document.getElementById('securityMsg');
+    msg.textContent = 'Saving…'; msg.style.color = '';
+    try{
+      await dimariaApi.post('/admin/fees', { require_otp_login: !!document.getElementById('requireOtpLogin').checked });
+      msg.style.color = 'var(--success)';
+      msg.textContent = 'Security settings saved.';
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Save failed';
+    }
+  });
+  document.getElementById('backupBtn')?.addEventListener('click', async ()=>{
+    const msg = document.getElementById('backupMsg');
+    msg.textContent = 'Creating backup…'; msg.style.color = '';
+    try{
+      const res = await dimariaApi.post('/admin/backups', {});
+      msg.style.color = 'var(--success)';
+      msg.textContent = `Backup ready: ${res.backup?.file || 'ok'}`;
+      await loadBackups();
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Backup failed';
+    }
+  });
+  document.getElementById('purgeDemoBtn')?.addEventListener('click', async ()=>{
+    if(!confirm('Remove demo / seed tenants and fake wallet balances? Your Super Admin login stays.')) return;
+    const msg = document.getElementById('purgeMsg');
+    msg.textContent = 'Cleaning…'; msg.style.color = '';
+    try{
+      const res = await dimariaApi.post('/admin/purge-demo', {});
+      msg.style.color = 'var(--success)';
+      msg.textContent = `Done. Removed ${(res.removed_tenants||[]).length} demo tenant(s). Remaining tenants: ${res.tenants_remaining}. Wallet total: TZS ${Number(res.wallet_balance_all||0).toLocaleString()}.`;
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Purge failed';
     }
   });
 </script>

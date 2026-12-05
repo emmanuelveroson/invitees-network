@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Session Status — INVITEES NETWORK</title>
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
+<title>Session Status  -  INVITEES NETWORK</title>
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 </head>
 <body>
 <div class="center-screen">
@@ -15,7 +17,7 @@
       <div style="font-weight:800;margin-bottom:6px;">Hotspot login</div>
       <div class="mono" id="hsUser"></div>
       <div class="mono" id="hsPass"></div>
-      <p class="muted" style="font-size:12px;margin-top:8px;">Use these on the MikroTik hotspot login page (username = password = voucher code).</p>
+      <p class="muted" style="font-size:12px;margin-top:8px;">Use these on the hotspot login page (username = password = voucher code).</p>
     </div>
     <pre id="statusData" class="mono" style="white-space:pre-wrap;font-size:12px;"></pre>
     <a class="btn btn-primary" href="portal.html" style="margin-top:14px;display:inline-flex;">Back to portal</a>
@@ -36,5 +38,6 @@
     document.getElementById('statusMsg').textContent = 'Unable to read session';
   }
 </script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
 </body>
 </html>

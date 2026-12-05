@@ -38,17 +38,17 @@ final class SnippeGateway implements PaymentGatewayInterface
     public function charge(array $payload): array
     {
         if (!$this->configured()) {
-            return ['ok' => false, 'message' => 'Snippe API key missing'];
+            return ['ok' => false, 'message' => 'Payment gateway not configured'];
         }
 
         $amount = (int) ($payload['amount_tzs'] ?? 0);
         if ($amount < 500) {
-            return ['ok' => false, 'message' => 'Snippe minimum amount is TZS 500'];
+            return ['ok' => false, 'message' => 'Minimum amount is TZS 500'];
         }
 
         $phone = $this->normalizePhone((string) ($payload['phone'] ?? ''));
         if ($phone === '') {
-            return ['ok' => false, 'message' => 'phone required for Snippe mobile money'];
+            return ['ok' => false, 'message' => 'Phone required for mobile money'];
         }
         // Snippe examples / past live traffic use E.164 with leading +
         $phoneE164 = str_starts_with($phone, '+') ? $phone : ('+' . $phone);
@@ -104,7 +104,7 @@ final class SnippeGateway implements PaymentGatewayInterface
         if (!$ok) {
             return [
                 'ok' => false,
-                'message' => ($json['message'] ?? null) ?: ($res['error'] ?: 'Snippe charge failed'),
+                'message' => ($json['message'] ?? null) ?: ($res['error'] ?: 'Payment request failed'),
                 'raw' => $json ?: $res['body'],
             ];
         }
@@ -139,7 +139,7 @@ final class SnippeGateway implements PaymentGatewayInterface
     public function verify(string $reference): array
     {
         if (!$this->configured()) {
-            return ['ok' => false, 'status' => 'unknown', 'message' => 'Snippe API key missing'];
+            return ['ok' => false, 'status' => 'unknown', 'message' => 'Payment gateway not configured'];
         }
 
         $res = HttpClient::request('GET', $this->base . '/v1/payments/' . rawurlencode($reference), null, [
@@ -156,7 +156,7 @@ final class SnippeGateway implements PaymentGatewayInterface
         return [
             'ok' => $ok,
             'status' => $status,
-            'message' => $ok ? 'Paid' : ('Snippe status: ' . $status),
+            'message' => $ok ? 'Paid' : ('Payment status: ' . $status),
             'raw' => $json,
             'data' => $data,
         ];
@@ -165,7 +165,7 @@ final class SnippeGateway implements PaymentGatewayInterface
     public function balance(): array
     {
         if (!$this->configured()) {
-            return ['ok' => false, 'message' => 'Snippe API key missing', 'available' => 0, 'balance' => 0];
+            return ['ok' => false, 'message' => 'Payment gateway not configured', 'available' => 0, 'balance' => 0];
         }
 
         $res = HttpClient::request('GET', $this->base . '/v1/payments/balance', null, [
@@ -186,20 +186,20 @@ final class SnippeGateway implements PaymentGatewayInterface
             'currency' => (string) ($data['balance']['currency'] ?? 'TZS'),
             'display' => (string) ($data['available']['display'] ?? ('TSh ' . number_format($available))),
             'message' => $res['ok']
-                ? 'Snippe balance loaded'
+                ? 'Balance loaded'
                 : (($json['message'] ?? null) ?: ($res['error'] ?: 'Balance check failed')),
             'raw' => $json,
             // Collections (customer USSD pay-in) work at TZS 0; balance is for payouts/disbursements.
             'collections_ready' => true,
             'payouts_ready' => $available > 0,
-            'topup_url' => 'https://snippe.sh/login',
+            'topup_url' => '',
         ];
     }
 
     public function push(string $reference): array
     {
         if (!$this->configured()) {
-            return ['ok' => false, 'message' => 'Snippe API key missing'];
+            return ['ok' => false, 'message' => 'Payment gateway not configured'];
         }
 
         $res = HttpClient::request('POST', $this->base . '/v1/payments/' . rawurlencode($reference) . '/push', [], [
@@ -214,6 +214,104 @@ final class SnippeGateway implements PaymentGatewayInterface
             'ok' => $ok,
             'message' => $ok ? 'USSD push resent' : (($json['message'] ?? null) ?: ($res['error'] ?: 'Push failed')),
             'raw' => $json,
+        ];
+    }
+
+    /**
+     * Send mobile-money disbursement (payout).
+     * Docs: POST /v1/payouts/send channel=mobile
+     *
+     * @param array{amount_tzs:int|float,phone:string,recipient_name?:string,narration?:string,idempotency_key?:string,metadata?:array} $payload
+     * @return array{ok:bool,reference?:string,status?:string,message:string,raw?:mixed}
+     */
+    public function disburse(array $payload): array
+    {
+        if (!$this->configured()) {
+            return ['ok' => false, 'message' => 'Payout gateway not configured'];
+        }
+
+        $amount = (int) round((float) ($payload['amount_tzs'] ?? 0));
+        if ($amount < 5000) {
+            return ['ok' => false, 'message' => 'Minimum payout is TZS 5,000'];
+        }
+
+        $phone = $this->normalizePhone((string) ($payload['phone'] ?? ''));
+        if ($phone === '' || strlen($phone) < 12) {
+            return ['ok' => false, 'message' => 'Valid recipient phone required for payout'];
+        }
+
+        $name = trim((string) ($payload['recipient_name'] ?? 'INVITEES Partner'));
+        if ($name === '') {
+            $name = 'INVITEES Partner';
+        }
+
+        $webhook = trim((string) env('SNIPPE_WEBHOOK_URL', ''));
+        if ($webhook === '') {
+            $webhook = app_url('/api/webhooks/snippe');
+        }
+
+        $body = [
+            'amount' => $amount,
+            'channel' => 'mobile',
+            'recipient_phone' => $phone,
+            'recipient_name' => $name,
+            'narration' => (string) ($payload['narration'] ?? 'INVITEES NETWORK wallet withdrawal'),
+            'webhook_url' => $webhook,
+            'metadata' => is_array($payload['metadata'] ?? null) ? $payload['metadata'] : [],
+        ];
+
+        $idem = substr((string) ($payload['idempotency_key'] ?? ('wd' . bin2hex(random_bytes(8)))), 0, 48);
+
+        $res = HttpClient::request('POST', $this->base . '/v1/payouts/send', $body, [
+            'Authorization' => 'Bearer ' . $this->apiKey,
+            'Accept' => 'application/json',
+            'Idempotency-Key' => $idem,
+            'Snippe-Version' => $this->version,
+        ]);
+
+        $json = $res['json'] ?? [];
+        $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $ok = $res['ok'] && (($json['status'] ?? '') === 'success' || isset($data['reference']));
+        if (!$ok) {
+            return [
+                'ok' => false,
+                'message' => ($json['message'] ?? null) ?: ($res['error'] ?: 'Payout request failed'),
+                'raw' => $json ?: $res['body'],
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'reference' => (string) ($data['reference'] ?? ''),
+            'status' => (string) ($data['status'] ?? 'pending'),
+            'message' => 'Payout submitted',
+            'raw' => $json,
+            'data' => $data,
+        ];
+    }
+
+    public function verifyPayout(string $reference): array
+    {
+        if (!$this->configured()) {
+            return ['ok' => false, 'status' => 'unknown', 'message' => 'Payout gateway not configured'];
+        }
+
+        $res = HttpClient::request('GET', $this->base . '/v1/payouts/' . rawurlencode($reference), null, [
+            'Authorization' => 'Bearer ' . $this->apiKey,
+            'Accept' => 'application/json',
+            'Snippe-Version' => $this->version,
+        ]);
+
+        $json = $res['json'] ?? [];
+        $data = is_array($json['data'] ?? null) ? $json['data'] : [];
+        $status = (string) ($data['status'] ?? 'unknown');
+
+        return [
+            'ok' => $res['ok'] && $status === 'completed',
+            'status' => $status,
+            'message' => 'Payout status: ' . $status,
+            'raw' => $json,
+            'data' => $data,
         ];
     }
 

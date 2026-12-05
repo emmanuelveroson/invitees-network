@@ -1,65 +1,64 @@
 <!DOCTYPE html>
-<html lang="sw" data-theme="invitees">
+<html lang="sw" data-theme="ops" data-lock-theme="ops">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ingia — INVITEES Wi-Fi</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ingia  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/theme.css">
-<link rel="stylesheet" href="../../assets/css/app.css">
-<link rel="stylesheet" href="../../assets/css/auth.css">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/css/theme.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/fintech-bg.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/app.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/auth.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/invitees-motion.css?v=20261205m">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="auth-fintech">
 
 <div class="auth-wrap">
-
   <aside class="auth-side">
-    <div class="auth-blob floaty" style="width:340px;height:340px; background:var(--accent); top:-120px; left:-100px;"></div>
-    <div class="auth-blob floaty" style="width:300px;height:300px; background:var(--accent-2); bottom:-110px; right:-90px; animation-delay:1.2s;"></div>
+    <div class="auth-blob floaty" style="width:280px;height:280px;background:var(--accent);top:-100px;left:-80px;"></div>
+    <div class="auth-blob floaty" style="width:240px;height:240px;background:var(--accent-2);bottom:-90px;right:-70px;animation-delay:1.2s;"></div>
 
     <div class="abrand">
-      <div class="brand-mark brand-mark-logo"><img src="../../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div><b>INVITEES Wi-Fi</b><span>Multi-Tenant Platform</span></div>
+      <div class="brand-chip">IN</div>
+      <div><b>INVITEES NETWORK</b><span>Wi-Fi management platform</span></div>
     </div>
 
     <div>
       <h2>Simamia mtandao wako wa Wi-Fi kutoka sehemu moja.</h2>
-      <div class="auth-features">
+      <div class="auth-features inv-stagger is-in">
         <div class="feature-row">
           <div class="fic"><i data-lucide="router"></i></div>
-          <div><b>MikroTik Auto-Connect</b><span>Router zako zote — RADIUS na hotspot sync bila usumbufu.</span></div>
+          <div><b>Router Auto-Connect</b><span>Unganisha router zako - hotspot sync bila usumbufu.</span></div>
+        </div>
+        <div class="feature-row">
+          <div class="fic"><i data-lucide="bell-ring"></i></div>
+          <div><b>Arifa za malipo</b><span>Push, SMS na email moja kwa moja malipo ikifaulu au ikishindikana.</span></div>
         </div>
         <div class="feature-row">
           <div class="fic"><i data-lucide="wallet"></i></div>
-          <div><b>Malipo &amp; Wallet</b><span>Snippe kwa malipo, BEEM kwa SMS za voucher, wallet ya moja kwa moja.</span></div>
-        </div>
-        <div class="feature-row">
-          <div class="fic"><i data-lucide="shield-check"></i></div>
-          <div><b>Salama na inayotegemewa</b><span>Kila kitendo kina audit log — data yako iko salama.</span></div>
+          <div><b>Malipo &amp; Wallet</b><span>Malipo ya simu, SMS za voucher, na wallet katika sehemu moja.</span></div>
         </div>
       </div>
     </div>
 
-    <div class="auth-side-foot"><i data-lucide="lock" style="width:13px;height:13px"></i> Muunganisho umesimbwa (encrypted) · © 2026 INVITEES Wi-Fi</div>
+    <div class="auth-side-foot"><i data-lucide="lock" style="width:13px;height:13px"></i> Muunganisho umesimbwa · © 2026 INVITEES NETWORK</div>
   </aside>
 
   <section class="auth-form-col">
     <a class="auth-top-link" href="../../"><i data-lucide="arrow-left" style="width:14px;height:14px"></i> Rudi mwanzo</a>
-    <div class="theme-switch" style="position:absolute; top:24px; left:28px; z-index:2;">
-      <div class="theme-dot" data-t="serengeti"></div><div class="theme-dot" data-t="usiku"></div><div class="theme-dot" data-t="anga"></div><div class="theme-dot" data-t="zanzibar"></div>
-    </div>
 
     <div class="auth-card">
-      <div class="mobile-brand"><div class="brand-mark brand-mark-logo" style="width:34px;height:34px;"><img src="../../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><b>INVITEES Wi-Fi</b></div>
+      <div class="mobile-brand">
+        <div class="brand-chip">IN</div>
+        <div><b>INVITEES NETWORK</b><span>Multi-tenant Wi-Fi</span></div>
+      </div>
 
-      <h1>Karibu tena 👋</h1>
-      <p class="lede">Ingia kwenye akaunti yako kuendelea kusimamia mtandao wako.</p>
+      <h1>Karibu tena</h1>
+      <p class="lede">Ingia kwa email au simu. Akaunti za Super Admin zinathibitishwa kwa msimbo (OTP) kupitia email na SMS.</p>
 
       <div id="verifiedAlert" class="auth-alert ok" style="display:none;"><i data-lucide="check-circle-2"></i> Namba yako imethibitishwa. Sasa unaweza kuingia.</div>
       <div id="resetAlert" class="auth-alert ok" style="display:none;"><i data-lucide="check-circle-2"></i> Password mpya imehifadhiwa. Tumia kuingia.</div>
-
-      <p class="lede" style="margin-top:-6px;margin-bottom:18px;font-size:13px;opacity:.85;">Weka email au simu — mfumo utakuelekeza kwenye dashboard yako kiotomatiki.</p>
 
       <form id="loginForm" novalidate>
         <div class="field">
@@ -76,7 +75,7 @@
           <div class="input-wrap has-trail">
             <i data-lucide="lock" class="lead-ic"></i>
             <input class="input" type="password" name="password" placeholder="••••••••" autocomplete="current-password">
-            <button type="button" class="trail-btn" data-toggle-pass><i data-lucide="eye"></i></button>
+            <button type="button" class="trail-btn" data-toggle-pass aria-label="Show password"><i data-lucide="eye"></i></button>
           </div>
           <div class="field-error">Tafadhali jaza password.</div>
         </div>
@@ -90,19 +89,21 @@
       </form>
 
       <div class="foot-switch">Huna akaunti? <span class="link-accent" onclick="location.href='register.html'">Jisajili sasa</span></div>
-      <div class="foot-switch" style="margin-top:8px;font-size:11.5px;">Agent / Reseller? Akaunti inaundwa na Super Admin — tumia email yako kuingia.</div>
+      <div class="foot-switch" style="margin-top:8px;font-size:12px;">Agent / Reseller? Akaunti inaundwa na Super Admin  -  tumia email yako.</div>
     </div>
   </section>
 </div>
 
-<script src="../../assets/js/theme.js"></script>
-<script src="../../assets/js/api.js"></script>
-<script src="../../assets/js/auth.js"></script>
+<script src="../../assets/js/theme.js?v=20261205m"></script>
+<script src="../../assets/js/api.js?v=20261205m"></script>
+<script src="../../assets/js/auth.js?v=20261205m"></script>
+<script src="../../assets/js/invitees-motion.js?v=20261205m"></script>
 <script>
 document.addEventListener('DOMContentLoaded', ()=>{
   const p = new URLSearchParams(location.search);
   if(p.get('verified')) document.getElementById('verifiedAlert').style.display='flex';
   if(p.get('reset')) document.getElementById('resetAlert').style.display='flex';
+  if(window.lucide) lucide.createIcons();
 });
 </script>
 </body>

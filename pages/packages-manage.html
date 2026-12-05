@@ -1,57 +1,94 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Packages — INVITEES NETWORK</title>
+<title>Packages  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
-    <div class="brand"><div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
-    <a class="nav-home-link" href="/">Home</a>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item active" href="packages-manage.html"><i data-lucide="boxes"></i>Packages</a>
-    <a class="nav-item" href="vouchers.html"><i data-lucide="ticket"></i>Vouchers</a>
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
-    <div class="topbar"><div><h1>Packages</h1><div class="sub">Create & edit Wi‑Fi plans · INVITEES NETWORK</div></div></div>
+    <div class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Packages</h1><div class="sub">Create & edit Wi‑Fi plans · INVITEES NETWORK</div></div></div>
     <div class="content grid g-2" style="align-items:start;">
       <div class="card" style="padding:16px;">
         <input type="hidden" id="pkgId">
         <div class="field"><label>Name</label><input class="input" id="name"></div>
         <div class="field"><label>Price TZS</label><input class="input" id="price" type="number"></div>
         <div class="field"><label>Duration (minutes)</label><input class="input" id="duration" type="number" value="60"></div>
+        <div class="field"><label>Site / location (optional)</label>
+          <select class="input" id="siteId"><option value="">All sites</option></select>
+        </div>
         <label style="display:flex;gap:8px;align-items:center;margin:8px 0;"><input type="checkbox" id="featured"> Featured (portal default)</label>
         <label style="display:flex;gap:8px;align-items:center;margin:8px 0;"><input type="checkbox" id="portal" checked> Show on portal</label>
         <button class="btn btn-primary" id="save" type="button">Save package</button>
       </div>
       <div class="card"><div class="table-wrap">
-        <table class="table" id="pkgTable"><thead><tr><th>Name</th><th>Price</th><th>Min</th><th></th></tr></thead><tbody></tbody></table>
+        <table class="table" id="pkgTable"><thead><tr><th>Name</th><th>Price</th><th>Min</th><th>Site</th><th></th></tr></thead><tbody></tbody></table>
       </div></div>
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
+let siteMap = {};
+async function loadSites(){
+  try{
+    const res = await dimariaApi.get('/sites');
+    const sel = document.getElementById('siteId');
+    const sites = res.sites || [];
+    siteMap = {};
+    sel.innerHTML = '<option value="">All sites</option>' + sites.map(s => {
+      siteMap[s.id] = s.name;
+      return `<option value="${s.id}">${s.name}</option>`;
+    }).join('');
+  }catch(_e){}
+}
 async function load(){
   const res = await dimariaApi.get('/packages');
   const tb = document.querySelector('#pkgTable tbody');
   tb.innerHTML = (res.packages||[]).map(p => `<tr>
     <td>${p.name}${p.is_featured==1?' ★':''}</td><td>${p.price_tzs}</td><td>${p.duration_minutes}</td>
+    <td>${p.site_id ? (siteMap[p.site_id]||('#'+p.site_id)) : 'All'}</td>
     <td><button class="btn btn-ghost btn-sm" data-e='${JSON.stringify(p)}'>Edit</button>
     <button class="btn btn-ghost btn-sm" data-d="${p.id}">Off</button></td></tr>`).join('');
   tb.querySelectorAll('[data-e]').forEach(b => b.onclick = ()=>{
     const p = JSON.parse(b.dataset.e);
     pkgId.value=p.id; name.value=p.name; price.value=p.price_tzs; duration.value=p.duration_minutes;
     featured.checked=Number(p.is_featured)===1; portal.checked=Number(p.show_on_portal!==0);
+    siteId.value = p.site_id || '';
   });
   tb.querySelectorAll('[data-d]').forEach(b => b.onclick = async ()=>{
     await dimariaApi.post('/packages/delete',{id:Number(b.dataset.d)}); load();
@@ -61,11 +98,13 @@ save.onclick = async ()=>{
   await dimariaApi.post('/packages',{
     id: Number(pkgId.value||0)||undefined,
     name: name.value, price_tzs: Number(price.value), duration_minutes: Number(duration.value),
+    site_id: Number(siteId.value||0)||null,
     is_featured: featured.checked, show_on_portal: portal.checked, is_active: true
   });
   pkgId.value=''; load();
 };
-load().catch(e => alert(e.message));
+loadSites().then(load).catch(e => alert(e.message));
 </script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'packages-manage.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

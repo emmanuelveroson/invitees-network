@@ -88,6 +88,11 @@ CREATE TABLE IF NOT EXISTS routers (
   api_user VARCHAR(120) NULL,
   api_pass_enc TEXT NULL,
   wireguard_peer VARCHAR(190) NULL,
+  serial_number VARCHAR(120) NULL,
+  eth_mac VARCHAR(32) NULL,
+  wlan_mac VARCHAR(32) NULL,
+  model_id VARCHAR(80) NULL,
+  mgmt_ip VARCHAR(64) NULL,
   status ENUM('online','offline','unknown') NOT NULL DEFAULT 'unknown',
   tunnel_status ENUM('up','down','unknown') NOT NULL DEFAULT 'unknown',
   radius_status ENUM('ok','error','unknown') NOT NULL DEFAULT 'unknown',
@@ -101,6 +106,23 @@ CREATE TABLE IF NOT EXISTS routers (
   KEY idx_routers_tenant (tenant_id),
   CONSTRAINT fk_routers_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
   CONSTRAINT fk_routers_site FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS router_wg_peers (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  router_id BIGINT UNSIGNED NOT NULL,
+  public_key VARCHAR(64) NOT NULL,
+  preshared_key_enc TEXT NULL,
+  client_private_key_enc TEXT NOT NULL,
+  address_cidr VARCHAR(64) NOT NULL,
+  endpoint VARCHAR(190) NULL,
+  server_public_key VARCHAR(64) NULL,
+  last_handshake_at DATETIME NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_wg_router (router_id),
+  CONSTRAINT fk_wg_router FOREIGN KEY (router_id) REFERENCES routers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE IF NOT EXISTS packages (

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DiMaria\Auth;
 
 use DiMaria\Database;
+use DiMaria\Services\MailService;
 use DiMaria\Services\OtpService;
 use DiMaria\Services\SmsService;
 use PDO;
@@ -16,12 +17,18 @@ final class AuthService
     private PDO $db;
     private OtpService $otp;
     private SmsService $sms;
+    private MailService $mail;
 
     public function __construct(?PDO $db = null)
     {
         $this->db = $db ?: Database::pdo();
+        try {
+            \DiMaria\Services\SchemaMigrator::run($this->db);
+        } catch (\Throwable $e) {
+        }
         $this->otp = new OtpService($this->db);
         $this->sms = new SmsService();
+        $this->mail = new MailService();
     }
 
     public function currentUser(): ?array
@@ -30,7 +37,10 @@ final class AuthService
         if (!$id) {
             return null;
         }
-        $stmt = $this->db->prepare('SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active FROM users WHERE id = ? LIMIT 1');
+        $stmt = $this->db->prepare(
+            'SELECT id, tenant_id, role, full_name, email, phone, reference_number, is_active, otp_login_enabled
+             FROM users WHERE id = ? LIMIT 1'
+        );
         $stmt->execute([(int) $id]);
         $user = $stmt->fetch();
         if (!$user || !(int) $user['is_active']) {
@@ -47,20 +57,9 @@ final class AuthService
             throw new RuntimeException('Invalid role.');
         }
 
-        if ($role) {
-            $stmt = $this->db->prepare(
-                'SELECT * FROM users WHERE role = ? AND (email = ? OR phone = ?) LIMIT 1'
-            );
-            $stmt->execute([$role, $identifier, $identifier]);
-        } else {
-            $stmt = $this->db->prepare(
-                'SELECT * FROM users WHERE email = ? OR phone = ? ORDER BY id ASC LIMIT 1'
-            );
-            $stmt->execute([$identifier, $identifier]);
-        }
-        $user = $stmt->fetch();
+        $user = $this->findUserByIdentifier($identifier, $role);
         if (!$user || !password_verify($password, $user['password_hash'])) {
-            throw new RuntimeException('Invalid credentials.');
+            throw new RuntimeException('Invalid credentials. Use your registered email or phone (e.g. 07XXXXXXXX / 255…).');
         }
         if (!(int) $user['is_active']) {
             throw new RuntimeException('Account is inactive.');
@@ -81,8 +80,122 @@ final class AuthService
             }
         }
 
+        // 2FA: Super Admin always; others when platform or user flag requires OTP login
+        if ($this->needsLoginOtp($user)) {
+            return $this->issueLoginOtp($user);
+        }
+
         $this->db->prepare('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([(int) $user['id']]);
         $this->establishSession($user);
+        (new \DiMaria\Services\AuditService($this->db))->log(
+            'auth.login',
+            (int) $user['id'],
+            isset($user['tenant_id']) ? (int) $user['tenant_id'] : null,
+            'user',
+            (string) $user['id'],
+            ['role' => $role, 'otp' => false]
+        );
+        return $this->publicUser($user);
+    }
+
+    private function needsLoginOtp(array $user): bool
+    {
+        if ((string) ($user['role'] ?? '') === 'superadmin') {
+            return true;
+        }
+        if (!empty($user['otp_login_enabled'])) {
+            return true;
+        }
+        try {
+            return (new \DiMaria\Services\PlatformFees($this->db))->requireOtpLogin();
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** @return array{needs_otp:bool,phone:string,email:?string,email_hint:?string,phone_hint:string,channels:list<string>,sms_ok:bool,email_ok:bool,otp_demo:?string,role:string} */
+    private function issueLoginOtp(array $user): array
+    {
+        $phone = $this->normalizePhone((string) ($user['phone'] ?? ''));
+        $email = trim((string) ($user['email'] ?? '')) ?: null;
+        $role = (string) ($user['role'] ?? '');
+        if ($phone === '') {
+            throw new RuntimeException(
+                $role === 'superadmin'
+                    ? 'Super Admin account has no phone number for OTP. Run scripts/set_superadmin.php.'
+                    : 'Two-factor login requires a phone number on your account.'
+            );
+        }
+
+        $code = $this->otp->issue($phone, 'login', (int) $user['id']);
+        $sms = $this->sms->sendOtp($phone, $code, 'login');
+        $smsOk = (bool) ($sms['ok'] ?? false);
+
+        $emailOk = false;
+        if ($email) {
+            $mins = (int) env('OTP_TTL_MINUTES', 10);
+            $html = '<p>Your INVITEES NETWORK login code is:</p>'
+                . '<p style="font-size:28px;font-weight:800;letter-spacing:4px;">' . htmlspecialchars($code) . '</p>'
+                . '<p>Valid for ' . $mins . ' minutes. Do not share this code.</p>';
+            $mail = $this->mail->send(
+                $email,
+                'INVITEES NETWORK login OTP',
+                $html,
+                "INVITEES NETWORK OTP: {$code}. Valid for {$mins} minutes."
+            );
+            $emailOk = !empty($mail['ok']);
+        }
+
+        if (!$smsOk && !$emailOk) {
+            throw new RuntimeException(
+                'Could not send login code by SMS or email. Check SMS/email configuration and try again.'
+            );
+        }
+
+        $_SESSION['pending_login_user_id'] = (int) $user['id'];
+        $_SESSION['pending_login_phone'] = $phone;
+
+        $channels = [];
+        if ($smsOk) {
+            $channels[] = 'sms';
+        }
+        if ($email && $emailOk) {
+            $channels[] = 'email';
+        }
+
+        return [
+            'needs_otp' => true,
+            'role' => $role,
+            'phone' => $phone,
+            'email' => $email,
+            'email_hint' => $email ? $this->maskEmail($email) : null,
+            'phone_hint' => $this->maskPhone($phone),
+            'channels' => $channels,
+            'sms_ok' => $smsOk,
+            'email_ok' => $emailOk,
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && !$smsOk && !$emailOk)
+                ? $code
+                : null,
+        ];
+    }
+
+    public function setOtpLoginEnabled(int $userId, bool $enabled): array
+    {
+        $this->db->prepare('UPDATE users SET otp_login_enabled = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            ->execute([$enabled ? 1 : 0, $userId]);
+        $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$userId]);
+        $user = $stmt->fetch();
+        if (!$user) {
+            throw new RuntimeException('User not found.');
+        }
+        (new \DiMaria\Services\AuditService($this->db))->log(
+            $enabled ? 'auth.2fa.enable' : 'auth.2fa.disable',
+            $userId,
+            isset($user['tenant_id']) ? (int) $user['tenant_id'] : null,
+            'user',
+            (string) $userId
+        );
         return $this->publicUser($user);
     }
 
@@ -242,6 +355,36 @@ final class AuthService
             return ['next' => 'login', 'phone' => $phone];
         }
 
+        if ($purpose === 'login') {
+            $pendingId = (int) ($_SESSION['pending_login_user_id'] ?? 0);
+            $user = null;
+            if ($pendingId > 0) {
+                $stmt = $this->db->prepare('SELECT * FROM users WHERE id = ? LIMIT 1');
+                $stmt->execute([$pendingId]);
+                $user = $stmt->fetch() ?: null;
+            }
+            if (!$user) {
+                $stmt = $this->db->prepare('SELECT * FROM users WHERE phone = ? LIMIT 1');
+                $stmt->execute([$phone]);
+                $user = $stmt->fetch() ?: null;
+            }
+            if (!$user || $this->normalizePhone((string) ($user['phone'] ?? '')) !== $phone) {
+                throw new RuntimeException('Login session expired. Sign in again.');
+            }
+            $this->db->prepare('UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([(int) $user['id']]);
+            unset($_SESSION['pending_login_user_id'], $_SESSION['pending_login_phone']);
+            $this->establishSession($user);
+            (new \DiMaria\Services\AuditService($this->db))->log(
+                'auth.login',
+                (int) $user['id'],
+                isset($user['tenant_id']) ? (int) $user['tenant_id'] : null,
+                'user',
+                (string) $user['id'],
+                ['role' => $user['role'], 'otp' => true]
+            );
+            return ['next' => 'dashboard', 'user' => $this->publicUser($user)];
+        }
+
         $_SESSION['reset_phone'] = $phone;
         $_SESSION['reset_ok'] = true;
         return ['next' => 'reset', 'phone' => $phone];
@@ -249,9 +392,7 @@ final class AuthService
 
     public function requestPasswordReset(string $identifier): array
     {
-        $stmt = $this->db->prepare('SELECT * FROM users WHERE email = ? OR phone = ? LIMIT 1');
-        $stmt->execute([$identifier, $this->normalizePhone($identifier)]);
-        $user = $stmt->fetch();
+        $user = $this->findUserByIdentifier($identifier);
         if (!$user) {
             // Do not leak existence
             return ['phone' => $identifier];
@@ -324,6 +465,7 @@ final class AuthService
             'email' => $user['email'],
             'phone' => $user['phone'],
             'reference_number' => $user['reference_number'] ?? null,
+            'otp_login_enabled' => !empty($user['otp_login_enabled']) || ($user['role'] ?? '') === 'superadmin',
             'initials' => $initials ?: 'IN',
             'who' => match ($user['role']) {
                 'superadmin' => 'Super Admin',
@@ -347,14 +489,64 @@ final class AuthService
 
     private function normalizePhone(string $phone): string
     {
-        $phone = preg_replace('/\s+/', '', $phone) ?? '';
+        $phone = preg_replace('/[\s\-()]/', '', $phone) ?? '';
+        if (str_starts_with($phone, '+')) {
+            $phone = ltrim($phone, '+');
+        }
         if (str_starts_with($phone, '0') && strlen($phone) === 10) {
             return '255' . substr($phone, 1);
         }
-        if (str_starts_with($phone, '+')) {
-            return ltrim($phone, '+');
+        if (str_starts_with($phone, '255') === false && preg_match('/^\d{9}$/', $phone)) {
+            return '255' . $phone;
         }
         return $phone;
+    }
+
+    private function findUserByIdentifier(string $identifier, ?string $role = null): ?array
+    {
+        $raw = trim($identifier);
+        $email = strtolower($raw);
+        $phone = $this->normalizePhone($raw);
+        $candidates = array_values(array_unique(array_filter([$raw, $email, $phone])));
+
+        foreach ($candidates as $cand) {
+            if ($role) {
+                $stmt = $this->db->prepare(
+                    'SELECT * FROM users WHERE role = ? AND (LOWER(email) = LOWER(?) OR phone = ?) LIMIT 1'
+                );
+                $stmt->execute([$role, $cand, $this->normalizePhone($cand)]);
+            } else {
+                $stmt = $this->db->prepare(
+                    'SELECT * FROM users WHERE LOWER(email) = LOWER(?) OR phone = ? ORDER BY id ASC LIMIT 1'
+                );
+                $stmt->execute([$cand, $this->normalizePhone($cand)]);
+            }
+            $user = $stmt->fetch();
+            if ($user) {
+                return $user;
+            }
+        }
+        return null;
+    }
+
+    private function maskEmail(string $email): string
+    {
+        $parts = explode('@', $email, 2);
+        if (count($parts) !== 2) {
+            return '***';
+        }
+        $name = $parts[0];
+        $keep = max(1, min(2, strlen($name)));
+        return substr($name, 0, $keep) . '***@' . $parts[1];
+    }
+
+    private function maskPhone(string $phone): string
+    {
+        $phone = $this->normalizePhone($phone);
+        if (strlen($phone) < 4) {
+            return '****';
+        }
+        return str_repeat('*', max(0, strlen($phone) - 4)) . substr($phone, -4);
     }
 
     /** Resolve tenant for reseller signup (invite / slug / DEFAULT_TENANT_ID / first active). */

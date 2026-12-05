@@ -1,27 +1,39 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sellers — INVITEES NETWORK</title>
+<title>Sellers  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
-    <div class="brand"><div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
-    <a class="nav-home-link" href="/">Home</a>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item active" href="sellers.html"><i data-lucide="handshake"></i>Sellers</a>
-    <a class="nav-item" href="orders.html"><i data-lucide="receipt"></i>Orders</a>
-    <a class="nav-item" href="portal-settings.html"><i data-lucide="settings"></i>Portal settings</a>
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Seller marketplace</h1><div class="sub">Link resellers, commission %, lock / unlock · INVITEES NETWORK</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Seller marketplace</h1><div class="sub">Link resellers, commission %, lock / unlock · INVITEES NETWORK</div></div>
     </div>
     <div class="content">
       <div class="card" style="margin-bottom:16px;padding:16px;">
@@ -39,9 +51,14 @@
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
 async function load(){
@@ -69,5 +86,6 @@ linkBtn.onclick = async ()=>{
 };
 load().catch(e => alert(e.message));
 </script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'sellers.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

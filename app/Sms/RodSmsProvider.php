@@ -44,8 +44,8 @@ final class RodSmsProvider implements SmsProviderInterface
             'ok' => $ok,
             'provider' => $this->name(),
             'message' => $ok
-                ? 'RodSMS queued'
-                : (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'RodSMS send failed')),
+                ? 'SMS queued'
+                : (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'SMS send failed')),
             'raw' => $res['json'] ?? $res['body'],
         ];
     }

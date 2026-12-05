@@ -1,7 +1,8 @@
 /* ============================================================
-   DI MARIA WI-FI — AUTH LOGIC
+   INVITEES NETWORK  -  AUTH LOGIC
    Uses PHP session API (/api/auth/*) via assets/js/api.js.
    Keeps a localStorage mirror for fast UI population.
+   (Legacy localStorage key dimaria_session kept for compatibility.)
    ============================================================ */
 (function(){
   const SESSION_KEY = "dimaria_session";
@@ -11,6 +12,7 @@
   const ROLES = {
     superadmin: { label:"Super Admin",    dash:"../super-admin.html",   who:"Super Admin", initials:"SA" },
     bizowner:   { label:"Business Owner", dash:"../agent-admin.html",   who:"Owner",        initials:"BO" },
+    manager:    { label:"Manager",        dash:"../manager.html",       who:"Manager",      initials:"MG" },
     installer:  { label:"Agent",          dash:"../agent-installer.html", who:"Agent",      initials:"AG" },
     reseller:   { label:"Reseller",       dash:"../reseller.html",      who:"Reseller",     initials:"RS" },
   };
@@ -30,11 +32,12 @@
 
   function mirrorUser(user){
     const meta = ROLES[user.role] || ROLES.bizowner;
+    const name = user.full_name || user.name || user.who || meta.who;
     const session = {
       id: user.id,
       role: user.role,
-      name: user.name,
-      initials: user.initials || meta.initials,
+      name: name,
+      initials: user.initials || String(name).trim().charAt(0).toUpperCase() || meta.initials,
       who: user.who || meta.who,
       tenant_id: user.tenant_id,
       phone: user.phone,
@@ -66,17 +69,47 @@
   /* ---------------- Guard ---------------- */
   function guard(requiredRole){
     const s = getSession();
-    if(!s || (requiredRole && s.role !== requiredRole)){
-      const target = requiredRole ? "login.html?role="+requiredRole : "login.html";
+    const allowed = Array.isArray(requiredRole)
+      ? requiredRole.filter(Boolean)
+      : (requiredRole ? [requiredRole] : null);
+    if(!s || (allowed && !allowed.includes(s.role))){
+      const roleHint = allowed && allowed.length === 1 ? allowed[0] : null;
+      const target = roleHint ? "login.html?role="+encodeURIComponent(roleHint) : "login.html";
       location.replace("auth/"+target);
       return null;
     }
-    document.querySelectorAll(".profile-chip .who").forEach(el=> el.textContent = s.name || el.textContent);
-    document.querySelectorAll(".profile-chip .avatar").forEach(el=> el.textContent = s.initials || el.textContent);
+    const displayName = s.name || s.who || "User";
+    document.querySelectorAll(".profile-chip .who, .profile-dropdown .who, .pd-head .pd-name").forEach(el=>{
+      el.textContent = displayName;
+    });
+    document.querySelectorAll(".profile-chip .avatar").forEach(el=> el.textContent = s.initials || (displayName[0]||"U").toUpperCase());
+    const roleLabel = (ROLES[s.role] && ROLES[s.role].label) || s.who || s.role || "";
+    document.querySelectorAll(".profile-chip .role, .profile-dropdown .role, .pd-head .pd-role").forEach(el=>{
+      if(roleLabel) el.textContent = roleLabel;
+    });
+    initProfileMenu();
 
     if(apiReady()){
       dimariaApi.me().then(res=>{
-        if(res.user) mirrorUser(res.user);
+        if(res.user){
+          const next = mirrorUser(res.user);
+          if(allowed && !allowed.includes(next.role)){
+            location.replace("auth/login.html");
+            return;
+          }
+          const nm = next.name || next.who || displayName;
+          document.querySelectorAll(".profile-chip .who, .profile-dropdown .who, .pd-head .pd-name").forEach(el=>{
+            el.textContent = nm;
+          });
+          document.querySelectorAll(".profile-chip .avatar").forEach(el=>{
+            el.textContent = next.initials || (nm[0]||"U").toUpperCase();
+          });
+          const rl = (ROLES[next.role] && ROLES[next.role].label) || next.who || next.role || "";
+          document.querySelectorAll(".profile-chip .role, .profile-dropdown .role, .pd-head .pd-role").forEach(el=>{
+            if(rl) el.textContent = rl;
+          });
+          initProfileMenu();
+        }
       }).catch(()=>{
         clearSession();
         location.replace("auth/login.html");
@@ -93,18 +126,51 @@
   window.dimariaLogout = logout;
 
   function initProfileMenu(){
-    document.querySelectorAll(".profile-chip").forEach(chip=>{
-      if(chip.closest(".profile-menu")) return;
-      chip.addEventListener("click", (e)=>{
+    document.querySelectorAll(".profile-menu").forEach(menu=>{
+      const chip = menu.querySelector(".profile-chip");
+      const dd = menu.querySelector(".profile-dropdown");
+      if(!chip || !dd || chip.dataset.profileBound === "1") return;
+      chip.dataset.profileBound = "1";
+      chip.setAttribute("role", "button");
+      chip.setAttribute("tabindex", "0");
+      chip.setAttribute("aria-haspopup", "menu");
+      const toggle = (e)=>{
+        e.preventDefault();
         e.stopPropagation();
-        const dd = chip.parentElement.querySelector(".profile-dropdown");
-        if(dd) dd.classList.toggle("open");
+        document.querySelectorAll(".profile-dropdown.open").forEach(other=>{
+          if(other !== dd) other.classList.remove("open");
+        });
+        dd.classList.toggle("open");
+        chip.setAttribute("aria-expanded", dd.classList.contains("open") ? "true" : "false");
+      };
+      chip.addEventListener("click", toggle);
+      chip.addEventListener("keydown", (e)=>{
+        if(e.key === "Enter" || e.key === " ") toggle(e);
       });
     });
-    document.addEventListener("click", ()=>{
-      document.querySelectorAll(".profile-dropdown.open").forEach(dd=>dd.classList.remove("open"));
+    // Legacy markup: chip + dropdown as siblings without .profile-menu
+    document.querySelectorAll(".profile-chip").forEach(chip=>{
+      if(chip.closest(".profile-menu") || chip.dataset.profileBound === "1") return;
+      const dd = chip.parentElement && chip.parentElement.querySelector(".profile-dropdown");
+      if(!dd) return;
+      chip.dataset.profileBound = "1";
+      chip.addEventListener("click", (e)=>{
+        e.stopPropagation();
+        dd.classList.toggle("open");
+      });
     });
+    if(!window.__inviteesProfileOutsideClick){
+      window.__inviteesProfileOutsideClick = true;
+      document.addEventListener("click", ()=>{
+        document.querySelectorAll(".profile-dropdown.open").forEach(dd=>dd.classList.remove("open"));
+        document.querySelectorAll(".profile-chip[aria-expanded='true']").forEach(chip=>{
+          chip.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
     document.querySelectorAll("[data-action='logout']").forEach(btn=>{
+      if(btn.dataset.logoutBound === "1") return;
+      btn.dataset.logoutBound = "1";
       btn.addEventListener("click", (e)=>{ e.stopPropagation(); logout(); });
     });
   }
@@ -282,6 +348,23 @@
             identifier: idField.value.trim(),
             password: passField.value,
           });
+          if(res.needs_otp || (res.data && res.data.needs_otp)){
+            const d = res.data || res;
+            localStorage.setItem(PENDING_KEY, JSON.stringify({
+              role: "superadmin",
+              phone: d.phone,
+              email_hint: d.email_hint || null,
+              phone_hint: d.phone_hint || null,
+              channels: d.channels || [],
+              sms_ok: !!d.sms_ok,
+              email_ok: !!d.email_ok,
+              otp_demo: d.otp_demo || null,
+              ctx: "login",
+            }));
+            const qsPhone = encodeURIComponent(d.phone || "");
+            location.href = "verify-otp.html?ctx=login&phone="+qsPhone;
+            return;
+          }
           const session = mirrorUser(res.user);
           const meta = ROLES[session.role] || ROLES.bizowner;
           location.href = meta.dash;
@@ -391,6 +474,39 @@
     if(!form) return;
     const ctx = qs("ctx") || "signup";
     const pending = (()=>{ try{return JSON.parse(localStorage.getItem(PENDING_KEY)||"null");}catch(e){return null;} })();
+    const lede = document.getElementById("otpLede");
+    if(lede && ctx === "login"){
+      const phoneHint = (pending && pending.phone_hint) || qs("phone") || "namba yako";
+      const emailHint = (pending && pending.email_hint) || null;
+      const smsOk = pending ? pending.sms_ok !== false && (pending.sms_ok === true || (pending.channels||[]).includes("sms")) : true;
+      const emailOk = pending ? !!pending.email_ok || (pending.channels||[]).includes("email") : false;
+      const parts = [];
+      if(smsOk){
+        parts.push('kwa <b>SMS</b> kwenda <b id="phoneShown">' + phoneHint + '</b>');
+      } else {
+        parts.push('SMS haikufanikiwa kwa <b id="phoneShown">' + phoneHint + '</b>');
+      }
+      if(emailHint || emailOk){
+        if(emailOk){
+          parts.push('kwa <b>email</b> (<b>' + (emailHint || "email yako") + '</b>)');
+        } else {
+          parts.push('email haikutumwa (<b>' + (emailHint || "email yako") + '</b>)');
+        }
+      }
+      if(smsOk && emailOk){
+        lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 ' + parts.join(' na ') + '. Angalia inbox au SMS.';
+      } else if(smsOk && !emailOk){
+        lede.innerHTML = 'Tumetuma msimbo kwa <b>SMS</b> kwenda <b id="phoneShown">' + phoneHint + '</b>'
+          + (emailHint ? '. Email haikutumwa sasa — tumia SMS.' : '. Angalia SMS yako.');
+      } else if(!smsOk && emailOk){
+        lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b> (<b>' + (emailHint || "email yako") + '</b>). SMS haikufanikiwa — angalia inbox.';
+      } else {
+        lede.innerHTML = 'Hatukuweza kutuma msimbo kwa SMS wala email. Jaribu tena baadaye.';
+      }
+    } else if(lede && ctx !== "login"){
+      lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 kwa SMS kwenda <b id="phoneShown" style="color:var(--text)">'
+        + (qs("phone") || "namba yako") + '</b>.';
+    }
     if(pending && pending.otp_demo){
       const hint = document.createElement("div");
       hint.style.cssText = "margin-bottom:12px;font-size:12.5px;font-weight:700;color:var(--accent);";
@@ -409,13 +525,25 @@
       setBusy(btn, "Inathibitisha…");
       try{
         if(apiReady()){
-          await dimariaApi.verifyOtp({
+          const purpose = ctx === "reset" ? "reset" : (ctx === "login" ? "login" : "signup");
+          const res = await dimariaApi.verifyOtp({
             phone: qs("phone") || (pending && pending.phone) || "",
             code,
-            purpose: ctx === "reset" ? "reset" : "signup",
+            purpose,
           });
+          if(ctx === "login"){
+            const user = (res.data && res.data.user) || res.user;
+            if(user){
+              const session = mirrorUser(user);
+              const meta = ROLES[session.role] || ROLES.superadmin;
+              localStorage.removeItem(PENDING_KEY);
+              location.href = meta.dash;
+              return;
+            }
+          }
         }
         if(ctx === "reset"){ location.href = "reset-password.html?phone="+encodeURIComponent(qs("phone")||""); }
+        else if(ctx === "login"){ location.href = "../super-admin.html"; }
         else{ location.href = "login.html?verified=1"; }
       }catch(err){
         btn.disabled = false;
@@ -452,7 +580,7 @@
   }
 
   function initDataModeSwitch(){
-    // Live mode only — hide demo toggles
+    // Live mode only  -  hide demo toggles
     document.body.setAttribute("data-mode", "empty");
     document.querySelectorAll(".data-mode-switch, .demo-only, [data-mode-switch]").forEach(el=>{
       el.style.display = "none";

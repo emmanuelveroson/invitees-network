@@ -1,16 +1,28 @@
 /* Shared Super Admin sidebar markup */
 (function () {
-  const items = [
-    { href: "super-admin.html", icon: "layout-dashboard", label: "Dashboard" },
-    { href: "tenants.html", icon: "building-2", label: "Tenants" },
-    { href: "agents.html", icon: "users", label: "Agents / Resellers" },
-    { href: "router-health.html", icon: "router", label: "Routers & Health" },
-    { href: "payment-settings.html", icon: "credit-card", label: "Payment Gateways" },
-    { href: "wallet.html", icon: "wallet", label: "Wallet & Payouts" },
-    { href: "commission-rules.html", icon: "percent", label: "Commission Rules" },
-    { href: "reports.html", icon: "bar-chart-3", label: "Reports" },
-    { href: "support.html", icon: "life-buoy", label: "Support Tickets" },
-    { href: "system-settings.html", icon: "settings", label: "System Settings" },
+  const groups = [
+    {
+      label: "NETWORK",
+      items: [
+        { href: "super-admin.html", icon: "layout-dashboard", label: "Dashboard" },
+        { href: "tenants.html", icon: "building-2", label: "Tenants" },
+        { href: "sites.html", icon: "map-pin", label: "Locations" },
+        { href: "agents.html", icon: "users", label: "Agents / Resellers" },
+        { href: "router-health.html", icon: "router", label: "Routers & Health" },
+        { href: "support.html", icon: "life-buoy", label: "Support Tickets" },
+        { href: "system-settings.html", icon: "settings", label: "System Settings" },
+        { href: "audit-logs.html", icon: "scroll-text", label: "Audit Logs" },
+      ],
+    },
+    {
+      label: "FINANCE",
+      items: [
+        { href: "payment-settings.html", icon: "credit-card", label: "Payment Gateways" },
+        { href: "wallet.html", icon: "wallet", label: "Wallet & Payouts" },
+        { href: "commission-rules.html", icon: "percent", label: "Commission Rules" },
+        { href: "reports.html", icon: "bar-chart-3", label: "Reports" },
+      ],
+    },
   ];
 
   function currentFile() {
@@ -20,10 +32,15 @@
 
   window.inviteesSaNav = function (active) {
     const file = active || currentFile();
-    return items
-      .map((item) => {
-        const on = item.href === file ? " active" : "";
-        return `<a class="nav-item${on}" href="${item.href}"><i data-lucide="${item.icon}"></i>${item.label}</a>`;
+    return groups
+      .map((group) => {
+        const links = group.items
+          .map((item) => {
+            const on = item.href === file ? " active" : "";
+            return `<a class="nav-item${on}" href="${item.href}"><i data-lucide="${item.icon}"></i>${item.label}</a>`;
+          })
+          .join("");
+        return `<div class="nav-group-label">${group.label}</div>${links}`;
       })
       .join("");
   };

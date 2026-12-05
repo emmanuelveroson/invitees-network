@@ -31,7 +31,7 @@ $password = password_hash('Password1!', PASSWORD_DEFAULT);
 $pdo->prepare(
     'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash, phone_verified_at)
      VALUES (NULL, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
-)->execute(['superadmin', 'INVITEES Super Admin', 'emmanuelveroson@gmail.com', '255745745009', $password]);
+)->execute(['superadmin', 'INVITEES Super Admin', 'emmanuelveroson@gmail.com', '255655065009', $password]);
 
 $pdo->prepare(
     'INSERT INTO tenants (name, slug, plan_code, status, trial_ends_at, customer_limit, router_limit, site_limit, staff_limit, wallet_balance)
@@ -42,7 +42,7 @@ $pdo->prepare(
     'business',
     'active',
     null,
-    400, 10, 10, 10, 150000,
+    400, 10, 10, 10, 0,
 ]);
 $tenantId = (int) $pdo->lastInsertId();
 
@@ -54,7 +54,7 @@ $pdo->prepare(
 $pdo->prepare(
     'INSERT INTO users (tenant_id, role, full_name, email, phone, password_hash, reference_number, commission_percent, phone_verified_at)
      VALUES (NULL, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)'
-)->execute(['installer', 'Juma Agent', 'agent@dimaria.wifi', '255700000003', $password, 'REF-AG-4471', 1.00]);
+)->execute(['installer', 'Juma Agent', 'agent@invitees.network', '255700000003', $password, 'REF-AG-4471', 1.00]);
 $agentId = (int) $pdo->lastInsertId();
 
 $pdo->prepare(
@@ -107,7 +107,7 @@ $pdo->prepare(
 )->execute([$tenantId, $siteId, 'Core-RB4011', 'mikrotik', '10.10.0.1', 'online', 'up', 'ok', 42, 85.5, 100]);
 
 echo "Seeded demo accounts (password for all: Password1!)\n";
-echo "  Super Admin : admin@dimaria.wifi\n";
+echo "  Super Admin : emmanuelveroson@gmail.com / 0655065009\n";
 echo "  Business    : owner@mlimani.wifi\n";
-echo "  Agent       : agent@dimaria.wifi / REF-AG-4471\n";
+echo "  Agent       : agent@invitees.network / REF-AG-4471\n";
 echo "  Reseller    : reseller@mlimani.wifi\n";

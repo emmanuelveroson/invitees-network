@@ -5,12 +5,18 @@ declare(strict_types=1);
  * Upsert the platform super admin.
  * Usage: php scripts/set_superadmin.php
  */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo "Forbidden: run from CLI only.\n";
+    exit(1);
+}
 require dirname(__DIR__) . '/config/bootstrap.php';
 
 use DiMaria\Database;
 
 $email = 'emmanuelveroson@gmail.com';
-$phone = '255745745009';
+$phone = '255655065009'; // 0655065009
 $name = 'Emmanuel Veroson';
 $password = 'Password1!@.666';
 

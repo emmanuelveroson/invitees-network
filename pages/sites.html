@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ops" data-lock-theme="ops">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Locations  -  INVITEES NETWORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="ops-body">
+<div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div>
+          <h1>Locations / Sites</h1>
+          <div class="sub">Manage hotspot sites for each business  -  attach routers per location</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">U</div><div><div class="who">User</div><div class="role"> - </div></div></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><h3 id="formTitle">Add location</h3></div>
+        <div class="field-row">
+          <div class="field" id="tenantField" style="display:none;">
+            <label>Tenant ID (Super Admin)</label>
+            <input class="input" id="tenantId" type="number" min="1" placeholder="1">
+          </div>
+          <div class="field">
+            <label>Site name</label>
+            <input class="input" id="siteName" placeholder="e.g. Mlimani Campus">
+          </div>
+          <div class="field">
+            <label>Location / address</label>
+            <input class="input" id="siteLocation" placeholder="e.g. Dar es Salaam">
+          </div>
+        </div>
+        <input type="hidden" id="editId" value="">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          <button class="btn btn-primary" id="saveBtn" type="button"><i data-lucide="save" style="width:15px;height:15px"></i> Save location</button>
+          <button class="btn btn-ghost" id="resetBtn" type="button" style="display:none;">Cancel edit</button>
+        </div>
+        <p id="formMsg" class="hint" style="margin-top:10px;"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>All locations</h3><button class="btn btn-ghost" id="reloadBtn" type="button">Refresh</button></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Address</th><th>Tenant</th><th>Routers</th><th></th></tr></thead>
+            <tbody id="siteRows"><tr><td colspan="5" class="hint">Inapakia…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
+<script>
+  const session = dimariaGuard();
+  const isSa = session && session.role === 'superadmin';
+  if (isSa) {
+    inviteesSaMountNav('sites.html');
+    document.getElementById('tenantField').style.display = '';
+    document.getElementById('consoleLabel').textContent = 'Super Admin';
+  } else {
+    document.querySelector('[data-sa-nav]')?.remove();
+    const owner = document.querySelector('[data-owner-nav]');
+    if (owner) owner.style.display = '';
+    document.getElementById('consoleLabel').textContent = 'Business Owner';
+  }
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  function resetForm(){
+    document.getElementById('editId').value = '';
+    document.getElementById('siteName').value = '';
+    document.getElementById('siteLocation').value = '';
+    document.getElementById('formTitle').textContent = 'Add location';
+    document.getElementById('resetBtn').style.display = 'none';
+  }
+
+  async function loadSites(){
+    const tb = document.getElementById('siteRows');
+    try{
+      const res = await dimariaApi.get('/sites');
+      const rows = res.sites || [];
+      if(!rows.length){
+        tb.innerHTML = '<tr><td colspan="5" class="hint">No locations yet. Add your first hotspot site.</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows.map(s => `
+        <tr>
+          <td><b>${esc(s.name)}</b></td>
+          <td>${esc(s.location||' - ')}</td>
+          <td>${esc(s.tenant_name || ('#'+(s.tenant_id||'')))}</td>
+          <td class="mono">${Number(s.router_count||0)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn btn-ghost" data-edit="${s.id}" type="button">Edit</button>
+            <button class="btn btn-ghost" data-del="${s.id}" type="button" style="color:var(--danger)">Delete</button>
+          </td>
+        </tr>`).join('');
+      tb.querySelectorAll('[data-edit]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const row = rows.find(r => String(r.id) === btn.dataset.edit);
+          if(!row) return;
+          document.getElementById('editId').value = row.id;
+          document.getElementById('siteName').value = row.name || '';
+          document.getElementById('siteLocation').value = row.location || '';
+          if (isSa) document.getElementById('tenantId').value = row.tenant_id || '';
+          document.getElementById('formTitle').textContent = 'Edit location';
+          document.getElementById('resetBtn').style.display = '';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+      tb.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.addEventListener('click', async ()=>{
+          if(!confirm('Delete this location? Routers will be unassigned from the site.')) return;
+          try{
+            await dimariaApi.post('/sites/delete', { id: Number(btn.dataset.del) });
+            await loadSites();
+          }catch(e){ alert(e.message||'Delete failed'); }
+        });
+      });
+    }catch(e){
+      tb.innerHTML = `<tr><td colspan="5" style="color:var(--danger)">${esc(e.message||'Error')}</td></tr>`;
+    }
+  }
+
+  document.getElementById('saveBtn').addEventListener('click', async ()=>{
+    const msg = document.getElementById('formMsg');
+    msg.textContent = 'Saving…'; msg.style.color = '';
+    const id = Number(document.getElementById('editId').value || 0);
+    const payload = {
+      name: document.getElementById('siteName').value.trim(),
+      location: document.getElementById('siteLocation').value.trim(),
+    };
+    if (isSa) payload.tenant_id = Number(document.getElementById('tenantId').value || 0);
+    try{
+      if (id) {
+        payload.id = id;
+        await dimariaApi.post('/sites/update', payload);
+        msg.style.color = 'var(--success)';
+        msg.textContent = 'Location updated.';
+      } else {
+        await dimariaApi.post('/sites', payload);
+        msg.style.color = 'var(--success)';
+        msg.textContent = 'Location created.';
+      }
+      resetForm();
+      await loadSites();
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Save failed';
+    }
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetForm);
+  document.getElementById('reloadBtn').addEventListener('click', loadSites);
+  loadSites();
+</script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'sites.html', workspace: 'Workspace' }); });</script>
+</body>
+</html>

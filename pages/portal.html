@@ -1,136 +1,166 @@
-﻿<!DOCTYPE html>
-<html lang="sw" data-theme="invitees">
+<!DOCTYPE html>
+<html lang="sw" data-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Karibu — Wi-Fi Portal</title>
+<title>Karibu  -  Wi-Fi Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/invitees-motion.css?v=20261205m">
 <script src="https://unpkg.com/lucide@latest"></script>
 <style>
   :root{
-    --orange:#f57200;
-    --orange-2:#ff6b3d;
-    --ink:#171717;
-    --muted:#6b7280;
-    --cream:#f7f1ea;
-    --card:#ffffff;
-    --ok:#15803d;
+    --orange:#f59e0b;
+    --orange-2:#ea580c;
+    --cyan:#38bdf8;
+    --ink:#f3f6ff;
+    --muted:#97a6c4;
+    --cream:#05070c;
+    --card:rgba(14,20,34,.82);
+    --ok:#22c55e;
     --font-d:"Sora",sans-serif;
     --font-b:"Plus Jakarta Sans",sans-serif;
-    --grad:linear-gradient(135deg,#f57200 0%,#ff6a3c 55%,#ff4d4d 100%);
-    --shadow:0 10px 28px rgba(120,60,20,.10);
+    --grad:linear-gradient(135deg,#f59e0b 0%,#ea580c 55%,#38bdf8 140%);
+    --shadow:0 14px 32px rgba(0,0,0,.45);
   }
   *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%;font-family:var(--font-b);color:var(--ink);background:var(--cream)}
+  html,body{margin:0;min-height:100%;font-family:var(--font-b);color:var(--ink);background:var(--cream);overflow-x:hidden}
   body{
     min-height:100dvh;
-    background:
-      radial-gradient(900px 420px at -10% -5%, rgba(245,114,0,.28), transparent 55%),
-      radial-gradient(700px 380px at 110% 8%, rgba(255,140,80,.18), transparent 50%),
-      linear-gradient(180deg,#fbf6f0 0%, #f3ebe3 100%);
+    background-color:#05070c;
+    background-image:
+      linear-gradient(165deg, rgba(5,8,14,.88) 0%, rgba(8,14,28,.78) 48%, rgba(12,10,8,.86) 100%),
+      var(--fintech-photo, none);
+    background-size:auto 100%;
+    background-position:right center;
+    background-attachment:fixed;
+    background-repeat:no-repeat;
   }
-  .wrap{width:100%;max-width:430px;margin:0 auto;padding:18px 16px 34px;position:relative}
+  .wrap{width:100%;max-width:430px;margin:0 auto;padding:18px 16px calc(34px + env(safe-area-inset-bottom,0px));position:relative}
+  @media (min-width:720px){
+    .wrap{max-width:520px;padding-top:28px}
+    .pkg-grid{gap:14px}
+    .hero{padding:30px 24px 24px}
+  }
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
   .brand{display:flex;align-items:center;gap:9px;min-width:0}
   .brand-mark{
-    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#fff;
-    background:var(--grad);box-shadow:0 8px 18px rgba(245,114,0,.28);flex:0 0 auto;
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;color:#0b1220;
+    background:var(--grad);box-shadow:0 8px 18px rgba(245,158,11,.28);flex:0 0 auto;
+    animation:portalPulse 3.2s ease-in-out infinite;
   }
   .brand-mark svg{width:18px;height:18px}
-  .brand b{font-family:var(--font-d);font-size:15px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .theme-switch{display:flex;gap:7px;align-items:center}
-  .theme-dot{width:14px;height:14px;border-radius:50%;border:1.5px solid rgba(0,0,0,.12);cursor:pointer}
-  .theme-dot[data-t="serengeti"]{background:linear-gradient(135deg,#84cc16,#eab308)}
-  .theme-dot[data-t="usiku"]{background:linear-gradient(135deg,#0f766e,#14b8a6)}
-  .theme-dot[data-t="anga"]{background:linear-gradient(135deg,#6366f1,#3b82f6)}
-  .theme-dot[data-t="invitees"]{background:#fff;border-color:#111}
+  .brand b{font-family:var(--font-d);font-size:15px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+  .theme-switch{display:none}
   .hero{
-    border-radius:26px;padding:26px 20px 22px;color:#fff;background:var(--grad);
-    box-shadow:0 18px 40px rgba(245,114,0,.28);margin-bottom:14px;
+    border-radius:22px;padding:24px 18px 20px;color:#fff;
+    background:linear-gradient(145deg, rgba(14,20,34,.78), rgba(245,158,11,.28));
+    border:1px solid rgba(148,163,184,.18);
+    box-shadow:var(--shadow);margin-bottom:14px;
+    backdrop-filter:blur(12px);
     animation:rise .55s ease both;
   }
-  .hero h1{margin:0 0 8px;font-family:var(--font-d);font-size:clamp(22px,6vw,26px);font-weight:800;letter-spacing:-.4px;line-height:1.2}
-  .hero p{margin:0 0 16px;font-size:13px;font-weight:600;line-height:1.5;color:rgba(255,255,255,.9)}
+  .hero h1{margin:0 0 8px;font-family:var(--font-d);font-size:clamp(22px,6vw,26px);font-weight:800;letter-spacing:-.4px;line-height:1.2;animation:rise .65s ease .08s both}
+  .hero p{margin:0 0 16px;font-size:13px;font-weight:600;line-height:1.5;color:rgba(255,255,255,.9);animation:rise .65s ease .16s both}
   .trust{display:flex;gap:14px;flex-wrap:wrap}
-  .trust span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+  .trust span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;animation:rise .55s ease both}
+  .trust span:nth-child(1){animation-delay:.2s}
+  .trust span:nth-child(2){animation-delay:.28s}
+  .trust span:nth-child(3){animation-delay:.36s}
   .trust svg{width:14px;height:14px}
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px;animation:rise .55s ease .22s both}
   .tab{
-    border:0;min-height:48px;border-radius:999px;font-family:var(--font-b);font-size:13px;font-weight:800;
-    cursor:pointer;background:rgba(255,255,255,.55);color:#374151;box-shadow:inset 0 0 0 1px rgba(0,0,0,.04);
+    border:0;min-height:46px;border-radius:12px;font-family:var(--font-b);font-size:13px;font-weight:800;
+    cursor:pointer;background:rgba(255,255,255,.06);color:#c9d6ef;border:1px solid rgba(148,163,184,.16);
+    transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
   }
-  .tab.active{background:var(--grad);color:#fff;box-shadow:0 10px 22px rgba(245,114,0,.28)}
-  .section-title{text-align:center;font-family:var(--font-d);font-size:18px;font-weight:800;margin:4px 0 14px;letter-spacing:-.3px}
+  .tab:hover{transform:translateY(-2px)}
+  .tab.active{background:var(--grad);color:#0b1220;border-color:transparent;box-shadow:0 10px 22px rgba(245,158,11,.28)}
+  .section-title{text-align:center;font-family:var(--font-d);font-size:17px;font-weight:800;margin:4px 0 14px;letter-spacing:-.3px;color:#fff;animation:rise .5s ease .28s both}
   .pkg-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
   .pkg{
-    position:relative;background:var(--card);border-radius:22px;padding:16px 14px 14px;box-shadow:var(--shadow);
-    display:flex;flex-direction:column;gap:4px;border:1.5px solid transparent;transition:transform .15s ease,border-color .15s;
+    position:relative;background:var(--card);border-radius:18px;padding:14px 12px 12px;box-shadow:var(--shadow);
+    display:flex;flex-direction:column;gap:4px;border:1px solid rgba(148,163,184,.16);backdrop-filter:blur(10px);
+    transition:transform .18s ease,border-color .15s,box-shadow .18s;min-width:0;
+    animation:rise .55s cubic-bezier(.22,1,.36,1) both;
   }
+  .pkg:nth-child(1){animation-delay:.08s}
+  .pkg:nth-child(2){animation-delay:.14s}
+  .pkg:nth-child(3){animation-delay:.2s}
+  .pkg:nth-child(4){animation-delay:.26s}
+  .pkg:nth-child(5){animation-delay:.32s}
+  .pkg:nth-child(6){animation-delay:.38s}
+  .pkg:hover{transform:translateY(-3px);border-color:rgba(245,158,11,.4);box-shadow:0 16px 28px rgba(0,0,0,.4)}
   .pkg:active{transform:scale(.98)}
   .pkg.wide{grid-column:1 / -1}
-  .pkg.featured{border-color:rgba(245,114,0,.35)}
+  .pkg.featured{border-color:rgba(245,158,11,.45)}
   .badge{
-    position:absolute;top:-10px;right:14px;background:var(--grad);color:#fff;font-size:10px;font-weight:800;
-    letter-spacing:.04em;padding:4px 9px;border-radius:999px;box-shadow:0 6px 14px rgba(245,114,0,.3);
+    position:absolute;top:-9px;right:12px;background:var(--grad);color:#0b1220;font-size:10px;font-weight:800;
+    letter-spacing:.04em;padding:4px 9px;border-radius:999px;box-shadow:0 6px 14px rgba(245,158,11,.3);
   }
-  .pkg .name{font-family:var(--font-d);font-size:15px;font-weight:800;margin-top:2px}
-  .pkg .price{font-family:var(--font-d);font-size:22px;font-weight:800;letter-spacing:-.5px;margin:2px 0}
+  .pkg .name{font-family:var(--font-d);font-size:14px;font-weight:800;margin-top:2px;color:#fff}
+  .pkg .price{font-family:var(--font-d);font-size:20px;font-weight:800;letter-spacing:-.5px;margin:2px 0;color:#fbbf24}
   .pkg .meta{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:10px}
   .pkg .buy{
-    margin-top:auto;width:100%;min-height:40px;border:0;border-radius:999px;color:#fff;font-weight:800;font-size:13px;
+    margin-top:auto;width:100%;min-height:40px;border:0;border-radius:12px;color:#0b1220;font-weight:800;font-size:13px;
     background:var(--grad);cursor:pointer;font-family:var(--font-b);
   }
   .promo{
-    display:none;align-items:flex-start;gap:12px;background:#fff;border-radius:20px;padding:14px 14px;
-    box-shadow:var(--shadow);margin-bottom:14px;
+    display:none;align-items:flex-start;gap:12px;background:var(--card);border-radius:16px;padding:14px;
+    box-shadow:var(--shadow);margin-bottom:14px;border:1px solid rgba(148,163,184,.16);
   }
   .promo.show{display:flex}
   .promo .ic{
-    width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
-    background:rgba(245,114,0,.12);color:var(--orange);
+    width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+    background:rgba(245,158,11,.16);color:var(--orange);
   }
   .promo .ic svg{width:18px;height:18px}
-  .promo p{margin:0;font-size:13px;font-weight:600;line-height:1.45;color:#374151}
+  .promo p{margin:0;font-size:13px;font-weight:600;line-height:1.45;color:#c9d6ef}
   .promo strong{color:var(--orange);font-weight:800}
-  .pay-card{background:#fff;border-radius:20px;padding:16px 14px;box-shadow:var(--shadow);text-align:center;margin-bottom:12px}
+  .pay-card{background:var(--card);border-radius:16px;padding:16px 14px;box-shadow:var(--shadow);text-align:center;margin-bottom:12px;border:1px solid rgba(148,163,184,.16);animation:rise .55s ease .4s both}
   .pay-card h3{margin:0 0 12px;font-size:11px;letter-spacing:.08em;font-weight:800;color:var(--muted)}
   .pay-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-  .pay-chip{font-size:11px;font-weight:800;padding:7px 10px;border-radius:999px;background:#f5f5f5}
-  .foot{text-align:center;font-size:11px;font-weight:700;color:#9ca3af;margin-top:10px}
+  .pay-chip{font-size:11px;font-weight:800;padding:7px 10px;border-radius:999px;background:rgba(255,255,255,.06);color:#e2e8f0;transition:transform .15s ease}
+  .pay-chip:hover{transform:translateY(-2px)}
+  .foot{text-align:center;font-size:11px;font-weight:700;color:#8796b5;margin-top:10px}
   .hint{text-align:center;color:var(--muted);font-size:13px;font-weight:600;padding:24px 8px}
   .sheet{
-    display:none;position:fixed;inset:0;z-index:40;background:rgba(17,17,17,.45);
+    display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);
     align-items:flex-end;justify-content:center;padding:16px;
   }
   .sheet.open{display:flex}
   .sheet-card{
-    width:100%;max-width:430px;background:#fff;border-radius:24px 24px 20px 20px;padding:18px 16px 20px;
-    box-shadow:0 -10px 40px rgba(0,0,0,.2);animation:rise .35s ease both;
+    width:100%;max-width:430px;background:#0e1422;border:1px solid rgba(148,163,184,.2);color:#fff;
+    border-radius:22px 22px 18px 18px;padding:18px 16px 20px;
+    box-shadow:0 -10px 40px rgba(0,0,0,.45);animation:rise .35s ease both;
   }
-  .sheet-card h3{margin:0 0 4px;font-family:var(--font-d);font-size:18px;font-weight:800}
+  .sheet-card h3{margin:0 0 4px;font-family:var(--font-d);font-size:18px;font-weight:800;color:#fff}
   .sheet-card .sub{margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:600}
   label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
   .input{
-    width:100%;min-height:48px;border:1.5px solid #e5e7eb;border-radius:14px;padding:0 14px;
-    font:inherit;font-weight:600;outline:none;background:#fff;
+    width:100%;min-height:48px;border:1px solid rgba(148,163,184,.22);border-radius:12px;padding:0 14px;
+    font:inherit;font-weight:600;outline:none;background:rgba(255,255,255,.04);color:#fff;
   }
-  .input:focus{border-color:rgba(245,114,0,.7);box-shadow:0 0 0 4px rgba(245,114,0,.12)}
+  .input:focus{border-color:rgba(245,158,11,.7);box-shadow:0 0 0 4px rgba(245,158,11,.12)}
   .btn{
-    width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:var(--grad);color:#fff;
+    width:100%;min-height:48px;margin-top:12px;border:0;border-radius:12px;background:var(--grad);color:#0b1220;
     font-family:var(--font-d);font-size:14px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .16s ease,filter .16s ease;
   }
+  .btn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.05)}
   .btn:disabled{opacity:.55;cursor:not-allowed}
-  .btn.ghost{background:#f3f4f6;color:#111;margin-top:8px}
+  .btn.ghost{background:rgba(255,255,255,.08);color:#fff;margin-top:8px}
   .feedback{min-height:18px;margin:10px 0 0;font-size:12.5px;font-weight:700}
-  .redeem-box{background:#fff;border-radius:22px;padding:22px 16px;box-shadow:var(--shadow);text-align:center}
-  .redeem-box .big{width:54px;height:54px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:rgba(245,114,0,.12);color:var(--orange)}
-  .redeem-box .big svg{width:24px;height:24px}
-  .redeem-box h3{margin:0 0 6px;font-family:var(--font-d);font-size:17px}
+  .redeem-box{background:var(--card);border-radius:18px;padding:22px 16px;box-shadow:var(--shadow);text-align:center;border:1px solid rgba(148,163,184,.16);animation:rise .55s ease .2s both}
+  .redeem-box .big{width:48px;height:48px;border-radius:14px;margin:0 auto 12px;display:grid;place-items:center;background:rgba(245,158,11,.16);color:var(--orange)}
+  .redeem-box .big svg{width:22px;height:22px}
+  .redeem-box h3{margin:0 0 6px;font-family:var(--font-d);font-size:17px;color:#fff}
   .redeem-box p{margin:0 0 14px;color:var(--muted);font-size:13px;font-weight:600}
   @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  [data-theme="serengeti"]{--orange:#84cc16;--orange-2:#eab308;--grad:linear-gradient(135deg,#65a30d,#eab308);--cream:#f7f8f1}
-  [data-theme="usiku"]{--orange:#0d9488;--orange-2:#14b8a6;--grad:linear-gradient(135deg,#0f766e,#2dd4bf);--cream:#eef7f6}
-  [data-theme="anga"]{--orange:#4f46e5;--orange-2:#3b82f6;--grad:linear-gradient(135deg,#4f46e5,#3b82f6);--cream:#f1f3fb}
+  @keyframes portalPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  @media (prefers-reduced-motion:reduce){
+    .hero,.hero h1,.hero p,.trust span,.tabs,.section-title,.pkg,.pay-card,.redeem-box,.brand-mark{animation:none!important}
+  }
 </style>
 </head>
 <body>
@@ -175,7 +205,6 @@
       <div class="pay-card">
         <h3>MALIPO SALAMA KUPITIA</h3>
         <div class="pay-row">
-          <span class="pay-chip" style="color:#5B4FE9">Snippe</span>
           <span class="pay-chip" style="color:#0EA5E9">Tigo Pesa</span>
           <span class="pay-chip" style="color:#dc2626">Airtel Money</span>
           <span class="pay-chip" style="color:#f57200">HaloPesa</span>
@@ -202,7 +231,7 @@
   <div class="sheet" id="paySheet" aria-hidden="true">
     <div class="sheet-card">
       <h3 id="sheetTitle">Nunua kifurushi</h3>
-      <p class="sub" id="sheetSub">Lipia kwa Snippe USSD</p>
+      <p class="sub" id="sheetSub">Lipia kwa USSD kwenye simu yako</p>
       <label for="payPhone">Namba ya simu (malipo)</label>
       <input class="input" id="payPhone" type="tel" inputmode="tel" placeholder="07XXXXXXXX" autocomplete="tel">
       <button class="btn" id="payBtn" type="button" disabled><i data-lucide="smartphone" style="width:15px;height:15px"></i> Lipia sasa</button>
@@ -211,11 +240,14 @@
     </div>
   </div>
 
-<script src="../assets/js/api.js"></script>
+<script src="../assets/js/api.js?v=20261203fix"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
 <script>
 document.addEventListener('DOMContentLoaded', ()=>{
   lucide.createIcons();
-  const tenantId = Number(new URLSearchParams(location.search).get('tenant_id') || 1);
+  const qs = new URLSearchParams(location.search);
+  const tenantId = Number(qs.get('tenant_id') || 1);
+  const siteId = Number(qs.get('site_id') || 0);
   const tabBuy = document.getElementById('tabBuy');
   const tabRedeem = document.getElementById('tabRedeem');
   const buyPanel = document.getElementById('buyPanel');
@@ -294,7 +326,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
   async function loadPackages(){
     try{
-      const res = await dimariaApi.get('/packages?tenant_id=' + tenantId);
+      const res = await dimariaApi.get('/packages?tenant_id=' + tenantId + (siteId ? ('&site_id=' + siteId) : ''));
       let pkgs = (res.packages || []).filter(p => p.show_on_portal == null || Number(p.show_on_portal) !== 0);
       pkgs = pkgs.slice().sort((a,b)=>{
         const sa = Number(a.sort_order||0), sb = Number(b.sort_order||0);
@@ -357,7 +389,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
           btn.disabled = false;
           feedback.style.color = 'var(--ok)';
           feedback.textContent = code
-            ? ('Malipo yamethibitishwa. Voucher: ' + code + ' — tumia kwenye Redeem.')
+            ? ('Malipo yamethibitishwa. Voucher: ' + code + '  -  tumia kwenye Redeem.')
             : 'Malipo yamethibitishwa.';
           if(code){
             document.getElementById('voucherCodeInput').value = code;
@@ -388,7 +420,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
     if(!selectedPkg){ feedback.style.color='#b42318'; feedback.textContent='Chagua kifurushi.'; return; }
     const phone = document.getElementById('payPhone').value.trim();
     if(!phone){ feedback.style.color='#b42318'; feedback.textContent='Weka namba ya simu kwa STK/USSD.'; return; }
-    payBtn.disabled = true; feedback.style.color='var(--muted)'; feedback.textContent='Inatuma ombi la malipo (Snippe)…';
+    payBtn.disabled = true; feedback.style.color='var(--muted)'; feedback.textContent='Inatuma ombi la malipo…';
     try{
       const res = await dimariaApi.post('/payments/charge', {
         tenant_id: tenantId,
@@ -400,7 +432,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
       });
       const ref = res.data && res.data.reference;
       feedback.style.color='var(--ok)';
-      feedback.textContent = `USSD imetumwa (${res.data.gateway}). Thibitisha malipo kwenye simu sasa. Ref: ${ref || '—'}`;
+      feedback.textContent = `USSD imetumwa. Thibitisha malipo kwenye simu sasa. Ref: ${ref || ' - '}`;
       if(ref) pollPayment(ref, payBtn);
       else payBtn.disabled = false;
     }catch(err){

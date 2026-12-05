@@ -1,29 +1,40 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Commission Rules — INVITEES NETWORK</title>
+<title>Commission Rules  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin</span></div>
     </div>
     <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-    <div class="nav-group-label">Platform</div>
     <div data-sa-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Super Admin</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Commission Rules</h1><div class="sub">One source of truth for all wallets, dashboards, and the landing page</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Commission Rules</h1><div class="sub">One source of truth for all wallets, dashboards, and the landing page</div></div>
       <div class="topbar-right">
         <div class="profile-menu">
           <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div></div>
@@ -33,13 +44,13 @@
     </div>
     <div class="content">
       <div class="grid g-3" style="margin-bottom:18px;">
-        <div class="card stat-card"><div class="stat-value" id="svcFee">—</div><div class="stat-label">Service fee / transaction</div></div>
-        <div class="card stat-card"><div class="stat-value" id="wdFee">—</div><div class="stat-label">Withdrawal fee</div></div>
-        <div class="card stat-card"><div class="stat-value" id="wdMin">—</div><div class="stat-label">Minimum withdrawal</div></div>
+        <div class="card stat-card"><div class="stat-value" id="svcFee"> - </div><div class="stat-label">Service fee / transaction</div></div>
+        <div class="card stat-card"><div class="stat-value" id="wdFee"> - </div><div class="stat-label">Withdrawal fee</div></div>
+        <div class="card stat-card"><div class="stat-value" id="wdMin"> - </div><div class="stat-label">Minimum withdrawal</div></div>
       </div>
       <div class="card" style="margin-bottom:18px;">
         <div class="card-head"><h3>Update platform fees</h3></div>
-        <p class="hint" style="margin-bottom:14px;">Saving here updates wallet calculations, Super Admin dashboards, tenant commission, and the public landing page (via <code>/api/fees</code>). Withdrawals currently post to the wallet ledger (manual payout follow-up).</p>
+        <p class="hint" style="margin-bottom:14px;">Saving here updates wallet calculations, Super Admin dashboards, tenant commission, and the public landing page (via <code>/api/fees</code>). Auto mode sends net withdrawal to mobile money immediately.</p>
         <div class="grid g-3">
           <div class="field">
             <label>Service fee % (per transaction)</label>
@@ -52,6 +63,24 @@
           <div class="field">
             <label>Minimum withdrawal (TZS)</label>
             <input class="input" id="wdMinInput" type="number" min="0" step="100" value="5000">
+          </div>
+        </div>
+        <div class="grid g-2" style="margin-top:12px;">
+          <div class="field">
+            <label>Payout mode</label>
+            <select class="input" id="payoutMode">
+              <option value="auto">Automatic mobile money</option>
+              <option value="ledger">Ledger only (manual follow-up)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Approval threshold (TZS)</label>
+            <input class="input" id="approvalMinInput" type="number" min="0" step="1000" value="100000">
+            <p class="hint">Withdrawals at/above this amount need Super Admin approval before payout.</p>
+          </div>
+          <div class="field">
+            <label>Float alert minimum (TZS)</label>
+            <input class="input" id="floatAlertInput" type="number" min="0" step="1000" value="50000">
           </div>
         </div>
         <button class="btn btn-primary" id="saveFees" type="button" style="margin-top:14px;">Save fees for the whole platform</button>
@@ -69,10 +98,14 @@
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
 <script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
   dimariaGuard('superadmin');
   inviteesSaMountNav('commission-rules.html');
@@ -91,13 +124,20 @@
       <li><b>${svc}%</b> service commission on successful customer transactions.</li>
       <li><b>${wd}%</b> fee on every wallet withdrawal.</li>
       <li>Minimum withdrawal: <b>TZS ${min.toLocaleString('en-TZ')}</b>.</li>
-      <li>Payout mode: <b>${res.payout_mode||'ledger'}</b> (ledger first; mobile-money rail when credentials are wired).</li>`;
+      <li>Payout mode: <b>${res.payout_mode||'auto'}</b> ${res.payout_mode==='auto' ? '(automatic mobile money)' : '(ledger only)'}.</li>
+      <li>Approval threshold: <b>TZS ${Number(res.withdraw_approval_min_tzs||0).toLocaleString('en-TZ')}</b>.</li>
+      <li>Float alert below: <b>TZS ${Number(res.float_alert_min_tzs||0).toLocaleString('en-TZ')}</b>.</li>`;
+    const modeEl = document.getElementById('payoutMode');
+    if (modeEl) modeEl.value = res.payout_mode === 'ledger' ? 'ledger' : 'auto';
+    document.getElementById('approvalMinInput').value = Number(res.withdraw_approval_min_tzs||100000);
+    document.getElementById('floatAlertInput').value = Number(res.float_alert_min_tzs||50000);
   }
   async function loadFees(){
     const res = await dimariaApi.get('/admin/fees');
     paint(res);
   }
   document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'commission-rules.html', workspace: 'Workspace' });
     try{ await loadFees(); }catch(e){ document.getElementById('feeMsg').textContent = e.message||'Failed'; }
   });
   document.getElementById('saveFees').addEventListener('click', async ()=>{
@@ -108,14 +148,20 @@
       const service = Number(document.getElementById('svcInput').value);
       const withdraw = Number(document.getElementById('wdInput').value);
       const withdrawMin = Number(document.getElementById('wdMinInput').value);
+      const payoutMode = document.getElementById('payoutMode').value;
+      const approvalMin = Number(document.getElementById('approvalMinInput').value);
+      const floatAlert = Number(document.getElementById('floatAlertInput').value);
       const res = await dimariaApi.post('/admin/fees', {
         service_fee_percent: service,
         withdraw_fee_percent: withdraw,
         withdraw_min_tzs: withdrawMin,
+        payout_mode: payoutMode,
+        withdraw_approval_min_tzs: approvalMin,
+        float_alert_min_tzs: floatAlert,
       });
       paint(res);
       msg.style.color = 'var(--success)';
-      msg.textContent = `Saved. Service ${service}% · Withdrawal ${withdraw}% · Min TZS ${withdrawMin.toLocaleString('en-TZ')}.`;
+      msg.textContent = `Saved. Service ${service}% · Withdrawal ${withdraw}% · Min TZS ${withdrawMin.toLocaleString('en-TZ')} · Payout ${payoutMode}.`;
     }catch(e){
       msg.style.color = 'var(--danger)';
       msg.textContent = e.message||'Save failed';

@@ -1,4 +1,4 @@
-/* Live dashboard helpers — INVITEES NETWORK */
+/* Live dashboard helpers - INVITEES NETWORK */
 (function () {
   function money(n) {
     const v = Number(n) || 0;
@@ -98,7 +98,9 @@
             (p) =>
               `<div class="list-row"><div class="rank"><i data-lucide="banknote" style="width:12px;height:12px"></i></div><div class="name">${money(
                 p.amount_tzs
-              )}<div class="meta">${escapeHtml(p.gateway || "—")} · ${escapeHtml(
+              )}<div class="meta">${escapeHtml(
+                p.gateway ? "Mobile money" : "—"
+              )} · ${escapeHtml(
                 p.status || ""
               )}</div></div><div class="meta">${escapeHtml(
                 (p.created_at || "").slice(0, 16)

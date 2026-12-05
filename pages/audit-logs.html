@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ops" data-lock-theme="ops">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Audit Logs  -  INVITEES NETWORK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261205m">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261205m">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261205m">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261205m">
+<script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="ops-body">
+<div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-sa-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Super Admin</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Audit Logs</h1><div class="sub">Sensitive actions across the platform</div></div>
+      </div>
+      <div class="topbar-right">
+        <div class="profile-menu">
+          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div></div>
+          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="card">
+        <div class="card-head"><h3>Event history</h3></div>
+        <table>
+          <thead><tr><th>When</th><th>Action</th><th>Actor</th><th>Entity</th><th>IP</th></tr></thead>
+          <tbody id="auditBody"><tr><td colspan="5" class="muted">Inapakia…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../assets/js/theme.js?v=20261205m"></script>
+<script src="../assets/js/api.js?v=20261205m"></script>
+<script src="../assets/js/auth.js?v=20261205m"></script>
+<script src="../assets/js/role-shell.js?v=20261205m"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261205m"></script>
+<script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/shell-mobile.js?v=20261205m"></script>
+<script>
+  dimariaGuard('superadmin');
+  inviteesSaMountNav('audit-logs.html');
+  document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'audit-logs.html', workspace: 'Workspace' });
+    try{
+      const res = await dimariaApi.get('/admin/audit-logs?limit=200');
+      const rows = res.logs || [];
+      const body = document.getElementById('auditBody');
+      if(!rows.length){
+        body.innerHTML = '<tr><td colspan="5" class="muted">No audit events yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(l => `<tr>
+        <td>${l.created_at || ''}</td>
+        <td class="mono">${l.action || ''}</td>
+        <td>${l.actor_name || 'system'}<div class="meta">${l.actor_email || ''}</div></td>
+        <td>${[l.entity_type,l.entity_id].filter(Boolean).join(' #')}</td>
+        <td class="mono">${l.ip || ''}</td>
+      </tr>`).join('');
+    }catch(e){
+      document.getElementById('auditBody').innerHTML = `<tr><td colspan="5" style="color:var(--danger)">${e.message||'Failed'}</td></tr>`;
+    }
+  });
+</script>
+</body>
+</html>

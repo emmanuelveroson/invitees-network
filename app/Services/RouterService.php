@@ -19,31 +19,83 @@ final class RouterService
     public function listForTenant(?int $tenantId, bool $super = false): array
     {
         if ($super || $tenantId === null) {
-            return $this->db->query('SELECT * FROM routers ORDER BY id DESC')->fetchAll();
+            $rows = $this->db->query('SELECT * FROM routers ORDER BY id DESC')->fetchAll();
+        } else {
+            $stmt = $this->db->prepare('SELECT * FROM routers WHERE tenant_id = ? ORDER BY id DESC');
+            $stmt->execute([$tenantId]);
+            $rows = $stmt->fetchAll();
         }
-        $stmt = $this->db->prepare('SELECT * FROM routers WHERE tenant_id = ? ORDER BY id DESC');
-        $stmt->execute([$tenantId]);
-        return $stmt->fetchAll();
+        return array_map([$this, 'publicRouter'], $rows ?: []);
     }
 
     public function create(int $tenantId, array $data): array
     {
+        $name = trim((string) ($data['name'] ?? 'Router'));
+        $model = trim((string) ($data['model'] ?? $data['model_id'] ?? ''));
+        $serial = trim((string) ($data['serial'] ?? $data['serial_number'] ?? ''));
+        $ethMac = strtoupper(trim((string) ($data['eth_mac'] ?? $data['ethernet_mac'] ?? '')));
+        $wlanMac = strtoupper(trim((string) ($data['wlan_mac'] ?? $data['wireless_mac'] ?? '')));
+        if ($model !== '' && !str_contains(strtolower($name), strtolower($model))) {
+            $name .= ' · ' . $model;
+        }
+
+        $host = trim((string) ($data['host'] ?? '')) ?: null;
+        $mgmtIp = trim((string) ($data['mgmt_ip'] ?? '')) ?: null;
+
         $stmt = $this->db->prepare(
-            'INSERT INTO routers (tenant_id, site_id, name, vendor, host, api_user, api_pass_enc, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            'INSERT INTO routers (tenant_id, site_id, name, vendor, host, api_user, api_pass_enc,
+              serial_number, eth_mac, wlan_mac, model_id, mgmt_ip, status, tunnel_status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $tenantId,
             $data['site_id'] ?? null,
-            trim((string) ($data['name'] ?? 'Router')),
+            $name,
             (string) ($data['vendor'] ?? 'mikrotik'),
-            trim((string) ($data['host'] ?? '')),
+            $host,
             trim((string) ($data['api_user'] ?? 'admin')),
-            (string) ($data['api_pass'] ?? $data['api_pass_enc'] ?? ''),
+            CryptoService::encrypt((string) ($data['api_pass'] ?? $data['api_pass_enc'] ?? '')),
+            $serial !== '' ? $serial : null,
+            $ethMac !== '' ? $ethMac : null,
+            $wlanMac !== '' ? $wlanMac : null,
+            $model !== '' ? $model : null,
+            $mgmtIp,
+            'unknown',
             'unknown',
         ]);
         $id = (int) $this->db->lastInsertId();
         return $this->get($id);
+    }
+
+    public function updateCredentials(int $routerId, array $data): ?array
+    {
+        $fields = [];
+        $vals = [];
+        foreach (['host', 'api_user', 'mgmt_ip', 'site_id', 'name', 'serial_number', 'eth_mac', 'wlan_mac', 'model_id'] as $col) {
+            if (array_key_exists($col, $data)) {
+                $fields[] = $col . ' = ?';
+                $vals[] = $data[$col] === '' ? null : $data[$col];
+            }
+        }
+        if (isset($data['api_pass']) && (string) $data['api_pass'] !== '') {
+            $fields[] = 'api_pass_enc = ?';
+            $vals[] = CryptoService::encrypt((string) $data['api_pass']);
+        }
+        if (isset($data['model']) && !isset($data['model_id'])) {
+            $fields[] = 'model_id = ?';
+            $vals[] = $data['model'] === '' ? null : $data['model'];
+        }
+        if (isset($data['serial']) && !isset($data['serial_number'])) {
+            $fields[] = 'serial_number = ?';
+            $vals[] = $data['serial'] === '' ? null : $data['serial'];
+        }
+        if (!$fields) {
+            return $this->get($routerId);
+        }
+        $fields[] = 'updated_at = CURRENT_TIMESTAMP';
+        $vals[] = $routerId;
+        $this->db->prepare('UPDATE routers SET ' . implode(', ', $fields) . ' WHERE id = ?')->execute($vals);
+        return $this->get($routerId);
     }
 
     public function get(int $id): ?array
@@ -56,7 +108,14 @@ final class RouterService
 
     public function clientFor(array $router): MikroTikClient
     {
-        $host = (string) ($router['host'] ?? '');
+        // Prefer WireGuard management IP when tunnel is up
+        $host = '';
+        if (($router['tunnel_status'] ?? '') === 'up' && trim((string) ($router['mgmt_ip'] ?? '')) !== '') {
+            $host = trim((string) $router['mgmt_ip']);
+        }
+        if ($host === '') {
+            $host = (string) ($router['host'] ?? '');
+        }
         $port = 8728;
         if (str_contains($host, ':')) {
             [$host, $p] = explode(':', $host, 2);
@@ -65,9 +124,17 @@ final class RouterService
         return new MikroTikClient(
             $host,
             (string) ($router['api_user'] ?: 'admin'),
-            (string) ($router['api_pass_enc'] ?? ''),
+            CryptoService::decrypt((string) ($router['api_pass_enc'] ?? '')),
             $port
         );
+    }
+
+    /** @param array<string,mixed> $router */
+    public function publicRouter(array $router): array
+    {
+        unset($router['api_pass_enc'], $router['radius_secret']);
+        $router['has_api_pass'] = !empty($router['api_user']);
+        return $router;
     }
 
     public function pollOne(array $router): array
@@ -118,7 +185,7 @@ final class RouterService
         if ($row) {
             $this->db->prepare(
                 'UPDATE routers SET name = ?, api_user = ?, api_pass_enc = ?, vendor = ?, host = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
-            )->execute([$name, $user, $pass, 'mikrotik', $hostKey, (int) $row['id']]);
+            )->execute([$name, $user, CryptoService::encrypt($pass), 'mikrotik', $hostKey, (int) $row['id']]);
             return $this->get((int) $row['id']);
         }
         return $this->create($tenantId, [
@@ -203,8 +270,8 @@ final class RouterService
         return [
             'ok' => false,
             'message' => $errors
-                ? ('MikroTik grant failed: ' . implode('; ', $errors))
-                : 'No reachable MikroTik with host/credentials',
+                ? ('Router grant failed: ' . implode('; ', $errors))
+                : 'No reachable router with host/credentials',
         ];
     }
 

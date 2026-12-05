@@ -1,50 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Print vouchers — INVITEES NETWORK</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<title>Print vouchers  -  INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
 <style>
-  body{font-family:Sora,sans-serif;background:#f4f6fb;margin:0;padding:20px;color:#001564;}
-  h1{margin:0 0 8px;}
-  .meta{color:#64748b;font-size:13px;margin-bottom:18px;}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;}
-  .card{background:#fff;border:2px solid #001564;border-radius:14px;padding:14px;page-break-inside:avoid;}
-  .brand{font-size:11px;font-weight:800;letter-spacing:.04em;color:#F57200;}
-  .code{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;margin:10px 0 6px;}
-  .pkg{font-size:12px;font-weight:700;}
-  .qr{width:88px;height:88px;margin-top:8px;}
-  @media print{.no-print{display:none;} body{background:#fff;padding:0;}}
+  :root{ --navy:#1E3A8A; --orange:#F57200; --ink:#0F172A; --muted:#64748B; --line:#CBD5E1; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; font-family:Sora,sans-serif; background:#F3F4F6; color:var(--ink); }
+  .toolbar{
+    position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    padding:12px 16px; background:#fff; border-bottom:1px solid var(--line);
+  }
+  .toolbar label{ font-size:12px; font-weight:700; color:var(--muted); }
+  .toolbar select, .toolbar button{
+    font:inherit; font-size:13px; font-weight:700; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer;
+  }
+  .toolbar button.primary{ background:var(--navy); color:#fff; border-color:var(--navy); }
+  .meta{ font-size:12px; color:var(--muted); font-weight:600; }
+  .sheet{
+    width:210mm; max-width:100%; margin:12px auto 24px; background:#fff;
+    box-shadow:0 8px 24px rgba(15,23,42,.08);
+  }
+  .page{
+    width:210mm; min-height:297mm; padding:8mm;
+    display:grid; gap:0;
+    page-break-after:always;
+  }
+  .page.g-2x5{ grid-template-columns:1fr 1fr; grid-template-rows:repeat(5,1fr); }
+  .page.g-3x4{ grid-template-columns:1fr 1fr 1fr; grid-template-rows:repeat(4,1fr); }
+  .cell{
+    position:relative; border:1px dashed var(--line); padding:6px 8px;
+    display:flex; flex-direction:column; justify-content:space-between; overflow:hidden;
+  }
+  .cell:nth-child(odd){ border-right-style:dashed; }
+  .brand{ font-size:9px; font-weight:800; letter-spacing:.04em; color:var(--orange); text-transform:uppercase; }
+  .code{ font-family:'JetBrains Mono',monospace; font-size:13px; font-weight:700; margin:4px 0; letter-spacing:.02em; word-break:break-all; }
+  .pkg{ font-size:10px; font-weight:700; color:var(--muted); line-height:1.25; }
+  .row{ display:flex; align-items:flex-end; justify-content:space-between; gap:6px; }
+  .qr{ width:64px; height:64px; flex-shrink:0; }
+  .qr img, .qr canvas{ width:64px !important; height:64px !important; }
+  .hint-cut{ position:absolute; right:4px; top:2px; font-size:8px; color:#94A3B8; font-weight:700; }
+  @page{ size:A4; margin:0; }
+  @media print{
+    body{ background:#fff; }
+    .toolbar{ display:none !important; }
+    .sheet{ margin:0; box-shadow:none; width:auto; }
+    .page{ box-shadow:none; }
+  }
+  @media screen and (max-width:900px){
+    .sheet, .page{ width:100%; min-height:0; }
+    .page.g-2x5, .page.g-3x4{ grid-template-columns:1fr 1fr; grid-template-rows:none; }
+  }
 </style>
 </head>
 <body>
-<div class="no-print" style="margin-bottom:16px;">
-  <button onclick="window.print()">Print</button>
-  <span id="status">Loading…</span>
+<div class="toolbar no-print">
+  <button type="button" class="primary" onclick="window.print()">Print / Save PDF</button>
+  <label>Grid
+    <select id="gridPreset">
+      <option value="2x5" selected>2 x 5 (10 / page)</option>
+      <option value="3x4">3 x 4 (12 / page)</option>
+    </select>
+  </label>
+  <span class="meta" id="status">Loading…</span>
 </div>
-<h1>INVITEES NETWORK</h1>
-<div class="meta" id="meta"></div>
-<div class="grid" id="grid"></div>
-<script src="../assets/js/api.js"></script>
+<div class="sheet" id="sheet"></div>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/qrcode.min.js?v=20261204wg"></script>
 <script>
-(async ()=>{
+(function(){
   const q = new URLSearchParams(location.search);
   const batch = q.get('batch')||'';
   const tenant_id = q.get('tenant_id')||'';
-  try{
-    const res = await dimariaApi.get('/vouchers/print?batch='+encodeURIComponent(batch)+(tenant_id?'&tenant_id='+tenant_id:''));
-    const d = res.data||{};
-    meta.textContent = 'Batch '+ (d.batch||batch) + ' · ' + (d.vouchers||[]).length + ' cards';
-    grid.innerHTML = (d.vouchers||[]).map(v => {
-      const url = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data='+encodeURIComponent(v.code);
-      return `<div class="card"><div class="brand">INVITEES NETWORK Wi‑Fi</div>
-        <div class="code">${v.code}</div>
-        <div class="pkg">${v.package_name||''} · TZS ${v.price_tzs||''}</div>
-        <img class="qr" src="${url}" alt="QR">
-      </div>`;
-    }).join('');
-    status.textContent = 'Ready';
-  }catch(e){ status.textContent = e.message; }
+  let vouchers = [];
+  let brand = 'INVITEES NETWORK';
+
+  function perPage(){
+    return document.getElementById('gridPreset').value === '3x4' ? 12 : 10;
+  }
+  function gridClass(){
+    return document.getElementById('gridPreset').value === '3x4' ? 'g-3x4' : 'g-2x5';
+  }
+
+  function render(){
+    const sheet = document.getElementById('sheet');
+    sheet.innerHTML = '';
+    const n = perPage();
+    for(let i=0;i<vouchers.length;i+=n){
+      const page = document.createElement('div');
+      page.className = 'page ' + gridClass();
+      const slice = vouchers.slice(i, i+n);
+      slice.forEach(v=>{
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        const dur = v.duration_minutes ? (v.duration_minutes + ' min') : '';
+        cell.innerHTML = `
+          <div>
+            <div class="hint-cut">cut</div>
+            <div class="brand">${brand} WiFi</div>
+            <div class="code">${v.code||''}</div>
+            <div class="pkg">${v.package_name||''}${v.price_tzs!=null?' · TZS '+Number(v.price_tzs).toLocaleString('en-TZ'):''}${dur?' · '+dur:''}</div>
+          </div>
+          <div class="row">
+            <div class="pkg">Redeem on hotspot portal</div>
+            <div class="qr" data-code="${String(v.code||'').replace(/"/g,'&quot;')}"></div>
+          </div>`;
+        page.appendChild(cell);
+      });
+      // pad empty cells for full grid lines
+      for(let p=slice.length;p<n;p++){
+        const empty = document.createElement('div');
+        empty.className = 'cell';
+        empty.innerHTML = '<div class="pkg" style="opacity:.35">-</div>';
+        page.appendChild(empty);
+      }
+      sheet.appendChild(page);
+    }
+    document.querySelectorAll('.qr[data-code]').forEach(el=>{
+      el.innerHTML = '';
+      try{
+        new QRCode(el, { text: el.dataset.code, width: 64, height: 64, correctLevel: QRCode.CorrectLevel.M });
+      }catch(e){
+        el.textContent = el.dataset.code;
+      }
+    });
+    status.textContent = 'Ready · ' + vouchers.length + ' cards · batch ' + (batch||'-');
+  }
+
+  document.getElementById('gridPreset').addEventListener('change', render);
+
+  (async ()=>{
+    try{
+      const res = await dimariaApi.get('/vouchers/print?batch='+encodeURIComponent(batch)+(tenant_id?'&tenant_id='+tenant_id:''));
+      const d = res.data||res;
+      brand = d.brand || brand;
+      vouchers = d.vouchers || [];
+      if(!vouchers.length){ status.textContent = 'No vouchers in batch'; return; }
+      render();
+    }catch(e){
+      status.textContent = e.message || 'Failed to load';
+    }
+  })();
 })();
 </script>
 </body>

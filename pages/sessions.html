@@ -1,29 +1,39 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Sessions — INVITEES NETWORK</title>
+<title>Live Sessions  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
-    <div class="brand"><div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
-    <a class="nav-home-link" href="/">Home</a>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item active" href="sessions.html"><i data-lucide="activity"></i>Live Sessions</a>
-    <a class="nav-item" href="orders.html"><i data-lucide="receipt"></i>Orders</a>
-    <a class="nav-item" href="sellers.html"><i data-lucide="handshake"></i>Sellers</a>
-    <a class="nav-item" href="vouchers.html"><i data-lucide="ticket"></i>Vouchers</a>
-    <a class="nav-item" href="support.html"><i data-lucide="life-buoy"></i>Support</a>
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Live Sessions</h1><div class="sub">Disconnect, adjust time, block devices · INVITEES NETWORK</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Live Sessions</h1><div class="sub">Disconnect, adjust time, block devices · INVITEES NETWORK</div></div>
       <div class="topbar-right">
         <button class="btn btn-ghost btn-sm" id="refreshBtn" type="button">Refresh</button>
         <div class="profile-menu"><div class="profile-chip"><div class="avatar">U</div><div><div class="who">Owner</div><div class="role">Biz</div></div></div>
@@ -53,17 +63,22 @@
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
 async function load(){
   const res = await dimariaApi.get('/sessions');
   const tb = document.querySelector('#sessTable tbody');
   tb.innerHTML = (res.sessions||[]).map(s => `<tr>
-    <td>${s.id}</td><td>${s.phone||s.device_mac||'—'}</td><td>${s.package_name||'—'}</td>
-    <td>${s.session_ends_at||'—'}</td><td>${s.remaining_minutes??'—'} dak</td>
+    <td>${s.id}</td><td>${s.phone||s.device_mac||' - '}</td><td>${s.package_name||' - '}</td>
+    <td>${s.session_ends_at||' - '}</td><td>${s.remaining_minutes??' - '} dak</td>
     <td style="white-space:nowrap">
       <button class="btn btn-ghost btn-sm" data-disc="${s.id}">Kick</button>
       <button class="btn btn-ghost btn-sm" data-adj="${s.id}">+30m</button>
@@ -76,7 +91,7 @@ async function load(){
   });
   const bl = await dimariaApi.get('/sessions/blocked');
   document.getElementById('blockedList').innerHTML = (bl.blocked||[]).map(x =>
-    `<li>${x.mac} — ${x.reason||''} <button data-ub="${x.id}" class="btn btn-ghost btn-sm">Unblock</button></li>`
+    `<li>${x.mac}  -  ${x.reason||''} <button data-ub="${x.id}" class="btn btn-ghost btn-sm">Unblock</button></li>`
   ).join('') || '<li>None</li>';
   document.querySelectorAll('[data-ub]').forEach(b => b.onclick = async ()=>{
     await dimariaApi.post('/sessions/unblock',{id:Number(b.dataset.ub)}); load();
@@ -90,5 +105,6 @@ document.getElementById('blockBtn').onclick = async ()=>{
 };
 load().catch(e => alert(e.message));
 </script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'sessions.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

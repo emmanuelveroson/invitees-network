@@ -1,4 +1,4 @@
-/* INVITEES NETWORK API client — supports root or /wifi subfolder install */
+/* INVITEES NETWORK API client  -  supports root or /wifi subfolder install */
 (function () {
   function detectBase() {
     if (typeof window.INVITEES_BASE === "string") {
@@ -73,6 +73,8 @@
     url: url,
     get: function (path) { return request(path, { method: "GET" }); },
     post: function (path, body) { return request(path, { method: "POST", body: body }); },
+    del: function (path, body) { return request(path, { method: "DELETE", body: body || {} }); },
+    delete: function (path, body) { return request(path, { method: "DELETE", body: body || {} }); },
     health: function () { return request("/health"); },
     login: function (body) { return request("/auth/login", { method: "POST", body: body }); },
     register: function (body) { return request("/auth/register", { method: "POST", body: body }); },
@@ -82,6 +84,8 @@
     forgot: function (body) { return request("/auth/forgot", { method: "POST", body: body }); },
     reset: function (body) { return request("/auth/reset", { method: "POST", body: body }); },
   };
+  // Public product alias  -  INVITEES NETWORK (legacy dimariaApi kept for compatibility)
+  window.inviteesApi = window.dimariaApi;
 
   function rewriteRootLinks() {
     if (!BASE) return;

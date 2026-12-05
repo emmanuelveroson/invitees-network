@@ -2,62 +2,172 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — INVITEES NETWORK</title>
-  <link rel="stylesheet" href="../assets/css/theme.css" />
-  <link rel="stylesheet" href="../assets/css/app.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Privacy Policy  -  INVITEES NETWORK</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/theme.css?v=20261203fix" />
   <style>
-    .policy{max-width:760px;margin:0 auto;padding:48px 20px 80px;line-height:1.65;color:var(--text,#101828)}
-    .policy h1{font-size:1.9rem;margin:0 0 8px}
-    .policy h2{font-size:1.15rem;margin:28px 0 8px}
-    .policy p,.policy li{color:var(--body,#4a5565)}
-    .policy a{color:var(--accent,#ea580c)}
-    .policy .meta{font-size:.9rem;opacity:.75;margin-bottom:24px}
+    :root{
+      --ink:#171717; --muted:#5b6472; --line:#e8e4de; --bg:#f4f1ec; --card:#fff;
+      --accent:#f57200; --font-d:"Sora",sans-serif; --font-b:"Plus Jakarta Sans",sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:var(--font-b);color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+    .top{
+      position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px;
+      padding:12px 16px; background:rgba(244,241,236,.92); backdrop-filter:blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .back{
+      width:40px; height:40px; border-radius:12px; border:1px solid var(--line);
+      background:var(--card); display:grid; place-items:center; color:var(--ink); text-decoration:none; flex:0 0 auto;
+    }
+    .top .brand{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+    .top h1{margin:2px 0 0;font-family:var(--font-d);font-size:18px;font-weight:800;letter-spacing:-.02em}
+    .wrap{max-width:720px;margin:0 auto;padding:18px 16px 72px}
+    .card{
+      background:var(--card); border:1px solid var(--line); border-radius:18px;
+      padding:18px 16px; margin-bottom:12px; box-shadow:0 8px 24px rgba(40,30,20,.04);
+    }
+    .meta{font-size:12.5px;color:var(--muted);font-weight:600;margin:0 0 10px}
+    .lead{margin:0;font-size:14px;color:var(--muted);font-weight:500}
+    h2{font-family:var(--font-d);font-size:15px;font-weight:800;margin:0 0 10px;letter-spacing:-.02em}
+    p{margin:0 0 10px;font-size:14px;color:#374151;font-weight:500}
+    p:last-child{margin-bottom:0}
+    ul{margin:0;padding-left:18px}
+    li{margin:0 0 8px;font-size:14px;color:#374151;font-weight:500}
+    li:last-child{margin-bottom:0}
+    strong{color:var(--ink);font-weight:700}
+    a{color:var(--accent);font-weight:700;text-decoration:none}
+    .note{
+      margin-top:10px;padding:12px 13px;border-radius:12px;background:rgba(245,114,0,.08);
+      border:1px solid rgba(245,114,0,.18); font-size:13px; font-weight:600; color:#7a3b00;
+    }
   </style>
 </head>
 <body>
-  <main class="policy">
-    <p><a href="../">← Back to INVITEES NETWORK</a></p>
-    <h1>Privacy Policy</h1>
-    <p class="meta">Last updated: 3 December 2026 · INVITEES NETWORK</p>
+  <header class="top">
+    <a class="back" href="../" aria-label="Back">←</a>
+    <div>
+      <div class="brand">INVITEES NETWORK</div>
+      <h1>Privacy Policy</h1>
+    </div>
+  </header>
 
-    <p>This policy explains how INVITEES NETWORK collects and uses personal data when you register or use the Platform.</p>
+  <main class="wrap">
+    <section class="card">
+      <p class="meta">Version 2026-12-03</p>
+      <p class="lead">This Privacy Policy explains how <strong>INVITEES NETWORK</strong> (“we”, “us”) handles personal data for the business / seller platform and the Wi‑Fi captive portal, in line with the <strong>Personal Data Protection Act, 2022</strong> of the United Republic of Tanzania.</p>
+    </section>
 
-    <h2>1. Data we collect</h2>
-    <ul>
-      <li><strong>Account data:</strong> name, email, phone, password hash, business/hotspot name, role.</li>
-      <li><strong>Operational data:</strong> customers, vouchers, payments, tickets, router hosts/API users you configure, session logs needed for billing.</li>
-      <li><strong>Technical data:</strong> IP address, browser type, and server logs for security and debugging.</li>
-    </ul>
+    <section class="card">
+      <h2>1. Who we are</h2>
+      <p>Controller: <strong>INVITEES NETWORK</strong>, Tanzania.</p>
+      <p>Website: <a href="https://inviteescard.com/wifi">https://inviteescard.com/wifi</a></p>
+      <p>Contact: <a href="mailto:emmanuelveroson@gmail.com">emmanuelveroson@gmail.com</a> · <a href="tel:+255745745009">+255 745 745 009</a></p>
+    </section>
 
-    <h2>2. How we use data</h2>
-    <ul>
-      <li>To create your account and open the correct dashboard after login.</li>
-      <li>To send OTP SMS/email, payment alerts, and support messages.</li>
-      <li>To process mobile-money collections via providers such as Snippe.</li>
-      <li>To provision hotspot users on routers you connect (e.g. MikroTik API).</li>
-      <li>To improve reliability, prevent fraud, and meet legal obligations.</li>
-    </ul>
+    <section class="card">
+      <h2>2. Personal data we collect</h2>
+      <p><strong>Business owners / sellers / agents</strong></p>
+      <ul>
+        <li>Full name, username/email, phone number, encrypted password</li>
+        <li>Business / hotspot name and location details you provide</li>
+        <li>Router details (name, host/IP, vendor, MAC/serial where supplied, API login)</li>
+        <li>Financial data: sales, vouchers, mobile-money payments, withdrawals, commissions</li>
+        <li>Technical logs: IP address, browser type, login and security events</li>
+      </ul>
+      <p style="margin-top:12px"><strong>Wi‑Fi customers (end users)</strong></p>
+      <ul>
+        <li>Device MAC address, IP address, SSID / router used</li>
+        <li>Voucher codes, connection times, data / session usage</li>
+        <li>Phone numbers used for mobile-money payments</li>
+      </ul>
+      <p style="margin-top:12px"><strong>Technical data</strong></p>
+      <ul>
+        <li>Necessary cookies, security logs, and RADIUS / hotspot session logs</li>
+      </ul>
+    </section>
 
-    <h2>3. Sharing</h2>
-    <p>We share data only with processors needed to run the service (hosting, SMS, email, payment gateways) under contractual safeguards. We do not sell personal data. Tenant data is isolated; Super Admin may access platform-wide records for support and compliance.</p>
+    <section class="card">
+      <h2>3. Why we use personal data</h2>
+      <ul>
+        <li>To provide internet access and hotspot sessions (RADIUS / captive portal)</li>
+        <li>To process payments, earnings, withdrawals, and commissions</li>
+        <li>To show statistics and reports to business owners</li>
+        <li>For security (fraud prevention, blocking misused devices, audit logs)</li>
+        <li>For customer support and legal / tax obligations</li>
+      </ul>
+      <div class="note">We do <strong>NOT</strong> sell personal data and we do <strong>NOT</strong> use it for third‑party advertising.</div>
+    </section>
 
-    <h2>4. Retention</h2>
-    <p>We keep account and billing records while your tenant is active and for a reasonable period afterward for disputes, audits, and law. You may request deletion subject to legal retention needs.</p>
+    <section class="card">
+      <h2>4. Who receives personal data</h2>
+      <ul>
+        <li><strong>Payment partners:</strong> mobile-money gateways you enable to collect and confirm payments</li>
+        <li><strong>Mobile network operators:</strong> for payment / withdrawal rails where required</li>
+        <li><strong>SMS / email delivery:</strong> for OTP and transactional messages</li>
+        <li><strong>Hosting:</strong> our hosting environment that runs the Platform</li>
+        <li><strong>Router management:</strong> router APIs you connect — only for routers you configure</li>
+        <li><strong>Hotspot owners (sellers):</strong> can see devices, payments (including phone numbers), and usage <strong>on their own routers / tenant only</strong></li>
+        <li><strong>Public authorities:</strong> when required by Tanzanian law</li>
+      </ul>
+    </section>
 
-    <h2>5. Security</h2>
-    <p>Passwords are hashed. Sessions use HTTP-only cookies. Access to production secrets is limited. No method is 100% secure; report issues promptly.</p>
+    <section class="card">
+      <h2>5. Data retention periods</h2>
+      <ul>
+        <li><strong>RADIUS / login logs:</strong> 14 days</li>
+        <li><strong>Payment events:</strong> 60 days</li>
+        <li><strong>Router setup logs:</strong> 90 days</li>
+        <li><strong>Router outage records:</strong> 180 days</li>
+        <li><strong>Seller / financial records</strong> (accounts, vouchers, sales, withdrawals): kept while the account is active and as required by tax / accounting law</li>
+      </ul>
+    </section>
 
-    <h2>6. Your choices</h2>
-    <ul>
-      <li>Update profile details from your dashboard where available.</li>
-      <li>Contact us to correct data or request export/deletion.</li>
-      <li>Opt out of non-essential marketing messages (transactional OTP and billing alerts still send).</li>
-    </ul>
+    <section class="card">
+      <h2>6. Data protection</h2>
+      <ul>
+        <li>HTTPS (encrypted connections) for the website and captive portal</li>
+        <li>Hashed passwords</li>
+        <li>Separate secret / API credentials for each router you connect</li>
+        <li>Protected server API keys and limited access for authorised administrators</li>
+        <li>Activity logs and login limits to reduce abuse</li>
+      </ul>
+    </section>
 
-    <h2>7. Contact</h2>
-    <p>Privacy requests: <a href="mailto:emmanuelveroson@gmail.com">emmanuelveroson@gmail.com</a> · <a href="tel:+255745745009">+255 745 745 009</a></p>
-    <p>See also our <a href="terms.html">Terms of Service</a>.</p>
+    <section class="card">
+      <h2>7. Your rights</h2>
+      <p>You may request a copy of your data, correction, or deletion, and you may withdraw consent where processing is based on consent.</p>
+      <p>You may also contact the <strong>Personal Data Protection Commission (PDPC)</strong> of Tanzania.</p>
+      <p>Platform contact: <a href="https://inviteescard.com/wifi">https://inviteescard.com/wifi</a> · <a href="mailto:emmanuelveroson@gmail.com">emmanuelveroson@gmail.com</a></p>
+    </section>
+
+    <section class="card">
+      <h2>8. Cookies</h2>
+      <p>We use <strong>only necessary cookies</strong>: login session, optional “Keep me logged in”, and theme choice (stored locally in the browser).</p>
+      <p>We do <strong>not</strong> use advertising or tracking cookies.</p>
+    </section>
+
+    <section class="card">
+      <h2>9. Children</h2>
+      <p>Seller / business accounts are restricted to persons aged <strong>18 years or older</strong>.</p>
+    </section>
+
+    <section class="card">
+      <h2>10. Changes to this policy</h2>
+      <p>We may update this policy. The latest version date is shown at the top. Material changes are announced in the app / dashboard and on this page.</p>
+    </section>
+
+    <section class="card">
+      <h2>11. Contact</h2>
+      <p><strong>INVITEES NETWORK</strong></p>
+      <p>Website: <a href="https://inviteescard.com/wifi">https://inviteescard.com/wifi</a></p>
+      <p>Email: <a href="mailto:emmanuelveroson@gmail.com">emmanuelveroson@gmail.com</a></p>
+      <p>Phone: <a href="tel:+255745745009">+255 745 745 009</a></p>
+      <p style="margin-top:12px">Also see our <a href="terms.html">Terms of Service</a>.</p>
+    </section>
   </main>
 </body>
 </html>

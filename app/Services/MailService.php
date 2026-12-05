@@ -38,9 +38,9 @@ final class MailService
                 FILE_APPEND
             );
             return [
-                'ok' => true,
+                'ok' => false,
                 'dry_run' => true,
-                'message' => 'Email logged (RESEND_API_KEY missing)',
+                'message' => 'Email not sent (RESEND_API_KEY missing)',
             ];
         }
 
@@ -68,7 +68,7 @@ final class MailService
         if (!$res['ok']) {
             return [
                 'ok' => false,
-                'message' => ($res['json']['message'] ?? null) ?: ($res['error'] ?: 'Resend failed'),
+                'message' => ($res['json']['message'] ?? null) ?: ($res['error'] ?: 'Email send failed'),
                 'raw' => $res['json'] ?? $res['body'],
             ];
         }
@@ -76,7 +76,7 @@ final class MailService
         return [
             'ok' => true,
             'id' => (string) (($res['json']['id'] ?? '')),
-            'message' => 'Email sent via Resend',
+            'message' => 'Email sent',
             'raw' => $res['json'],
         ];
     }

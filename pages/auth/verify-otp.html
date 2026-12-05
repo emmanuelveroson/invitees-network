@@ -1,26 +1,28 @@
 <!DOCTYPE html>
-<html lang="sw" data-theme="invitees">
+<html lang="sw" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Thibitisha Namba — INVITEES Wi-Fi</title>
+<title>Thibitisha Namba  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/theme.css">
-<link rel="stylesheet" href="../../assets/css/app.css">
-<link rel="stylesheet" href="../../assets/css/auth.css">
+<link rel="stylesheet" href="../../assets/css/theme.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/fintech-bg.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/app.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/auth.css?v=20261205m">
+<link rel="stylesheet" href="../../assets/css/invitees-motion.css?v=20261205m">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="auth-fintech">
 <div class="center-screen">
   <div class="blob floaty" style="width:320px;height:320px; background:var(--accent); top:-120px; right:-90px;"></div>
   <div class="blob floaty" style="width:280px;height:280px; background:var(--accent-2); bottom:-100px; left:-80px; animation-delay:1s;"></div>
 
   <div class="glass-panel auth-card" style="padding:36px 30px 30px; text-align:center;">
-    <div class="mobile-brand" style="justify-content:center; display:flex;"><div class="brand-mark brand-mark-logo" style="width:34px;height:34px;"><img src="../../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><b>INVITEES Wi-Fi</b></div>
+    <div class="mobile-brand" style="justify-content:center;"><div class="brand-chip">IN</div><b>INVITEES NETWORK</b></div>
 
     <div class="success-icon" style="margin-top:20px;"><i data-lucide="message-square-text"></i></div>
     <h1>Thibitisha Namba Yako</h1>
-    <p class="lede">Tumetuma msimbo wa tarakimu 6 kwa SMS (BEEM) kwenda <b id="phoneShown" style="color:var(--text)">namba yako</b>.</p>
+    <p class="lede" id="otpLede">Tumetuma msimbo wa tarakimu 6 kwa SMS kwenda <b id="phoneShown" style="color:var(--text)">namba yako</b>.</p>
 
     <form id="otpForm" novalidate>
       <div class="otp-boxes">
@@ -41,9 +43,10 @@
   </div>
 </div>
 
-<script src="../../assets/js/theme.js"></script>
-<script src="../../assets/js/api.js"></script>
-<script src="../../assets/js/auth.js"></script>
+<script src="../../assets/js/theme.js?v=20261205m"></script>
+<script src="../../assets/js/api.js?v=20261205m"></script>
+<script src="../../assets/js/auth.js?v=20261205m"></script>
+<script src="../../assets/js/invitees-motion.js?v=20261205m"></script>
 <script>
 document.addEventListener('DOMContentLoaded', ()=>{
   const p = new URLSearchParams(location.search);

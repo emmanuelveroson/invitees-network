@@ -15,7 +15,7 @@
 3. Create web service (or open Blueprint):
    - https://dashboard.render.com/blueprints/new
    - Select the repo (uses `render.yaml` + `Dockerfile`)
-4. In Render → Environment, set secrets: `RODSMS_API_KEY`, `BEEM_*`, `RESEND_API_KEY`, `MAIL_FROM`, `SNIPPE_SECRET_KEY`, `SNIPPE_WEBHOOK_SECRET`
+4. In Render → Environment, set secrets: `RODSMS_API_KEY`, `RESEND_API_KEY`, `MAIL_FROM`, `SNIPPE_SECRET_KEY`, `SNIPPE_WEBHOOK_SECRET`
 5. After deploy, confirm:
    - `https://YOUR.onrender.com/api/health`
    - Snippe webhook = `https://YOUR.onrender.com/api/webhooks/snippe`

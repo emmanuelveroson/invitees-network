@@ -48,7 +48,30 @@ if ($uri !== '/' && is_file($distAsset)) {
 
 $file = __DIR__ . $uri;
 if ($uri !== '/' && is_file($file)) {
-    return false;
+    // Built-in server resolves return false against REQUEST_URI (still includes /wifi),
+    // so we must stream the stripped filesystem path ourselves.
+    $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    $types = [
+        'css' => 'text/css; charset=UTF-8',
+        'js' => 'application/javascript; charset=UTF-8',
+        'svg' => 'image/svg+xml',
+        'png' => 'image/png',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+        'ico' => 'image/x-icon',
+        'html' => 'text/html; charset=UTF-8',
+        'json' => 'application/json',
+        'map' => 'application/json',
+        'woff' => 'font/woff',
+        'woff2' => 'font/woff2',
+        'txt' => 'text/plain; charset=UTF-8',
+    ];
+    if (isset($types[$ext])) {
+        header('Content-Type: ' . $types[$ext]);
+    }
+    readfile($file);
+    return true;
 }
 
 $marketingRoutes = ['/', '/pricing', '/become-wakala', '/about', '/contact', '/login'];

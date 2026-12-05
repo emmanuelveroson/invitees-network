@@ -32,8 +32,9 @@ RewriteRule ^ - [L]
 RewriteRule ^api(/.*)?$ api/index.php [L,QSA]
 
 # Marketing SPA assets + routes from app/dist
-RewriteRule ^(styles\.css|app\.js|brand-mark\.svg|brand-mark\.png|invitees-network-logo\.png|dashboard-.*\.svg)$ app/dist/$1 [L]
-RewriteRule ^(pricing|become-wakala|about|contact|login)/?$ app/dist/$1/index.html [L]
+RewriteRule ^(styles\.css|app\.js|brand-mark\.svg|brand-mark\.png|invitees-network-logo\.png|fintech-bg\.jpg|fintech-bg-inline\.css|dashboard-.*\.svg)$ app/dist/$1 [L]
+RewriteRule ^login/?$ pages/auth/login.html [L]
+RewriteRule ^(pricing|become-wakala|about|contact)/?$ app/dist/$1/index.html [L]
 RewriteRule ^$ app/dist/index.html [L]
 
 # Fallback SPA shell

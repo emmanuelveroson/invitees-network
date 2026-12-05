@@ -1,40 +1,46 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Wallet &amp; Payouts — INVITEES NETWORK</title>
+<title>Wallet &amp; Payouts  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin Console</span></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
     </div>
     <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-    <div class="nav-group-label">Platform</div>
-    <div data-sa-nav></div>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
     <div class="topbar">
-      <div>
-        <h1>INVITEES Pay — Wallet &amp; Payouts</h1>
-        <div class="sub" id="walletSub">Loading platform withdrawal fee…</div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div>
+          <h1>INVITEES Pay  -  Wallet &amp; Payouts</h1>
+          <div class="sub" id="walletSub">Loading platform withdrawal fee…</div>
+        </div>
       </div>
       <div class="topbar-right">
-        <div class="theme-switch">
-          <div class="theme-dot" data-t="invitees"></div>
-          <div class="theme-dot" data-t="serengeti"></div>
-          <div class="theme-dot" data-t="usiku"></div>
-          <div class="theme-dot" data-t="anga"></div>
-        </div>
         <div class="profile-menu">
           <div class="profile-chip"><div class="avatar">EM</div><div><div class="who">Emmanuel</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
           <div class="profile-dropdown">
@@ -46,8 +52,8 @@
 
     <div class="content">
       <div class="grid g-3" style="margin-bottom:18px;">
-        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="wallet"></i></div><div class="stat-value" id="walletBalance">—</div><div class="stat-label" id="walletBalanceLabel">Salio</div></div>
-        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="percent"></i></div><div class="stat-value" id="feePercent">—</div><div class="stat-label" id="feeLabel">Ada ya uondoaji</div></div>
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="wallet"></i></div><div class="stat-value" id="walletBalance"> - </div><div class="stat-label" id="walletBalanceLabel">Salio</div></div>
+        <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="percent"></i></div><div class="stat-value" id="feePercent"> - </div><div class="stat-label" id="feeLabel">Ada ya uondoaji</div></div>
         <div class="card stat-card hover-pop"><div class="icon-wrap"><i data-lucide="receipt"></i></div><div class="stat-value" id="txCount">0</div><div class="stat-label">Miamala</div></div>
       </div>
 
@@ -59,9 +65,14 @@
             <div class="input-wrap"><i data-lucide="banknote" class="lead-ic"></i><input class="input" type="number" id="wdAmount" placeholder="50000" value="50000"></div>
           </div>
           <div class="field">
-            <label>Maelezo (si lazima)</label>
-            <div class="input-wrap"><i data-lucide="notepad-text" class="lead-ic"></i><input class="input" type="text" id="wdNote" placeholder="Mobile money / bank payout"></div>
+            <label>Namba ya simu (mobile money)</label>
+            <div class="input-wrap"><i data-lucide="smartphone" class="lead-ic"></i><input class="input" type="tel" id="wdPhone" placeholder="07XXXXXXXX" autocomplete="tel"></div>
           </div>
+          <div class="field">
+            <label>Maelezo (si lazima)</label>
+            <div class="input-wrap"><i data-lucide="notepad-text" class="lead-ic"></i><input class="input" type="text" id="wdNote" placeholder="Automatic mobile money payout"></div>
+          </div>
+          <p class="hint" id="payoutModeHint" style="margin-bottom:10px;">Payout mode: loading…</p>
           <div class="hr"></div>
           <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted">Kiasi Ulichoomba</span><span id="rawAmt">TZS 0</span></div>
           <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:6px;"><span class="muted" id="feeLineLabel">Ada</span><span id="feeAmt" style="color:var(--danger)">− TZS 0</span></div>
@@ -74,11 +85,25 @@
           <div class="card-head"><h3 id="aboutFeeTitle">Kuhusu Ada ya Uondoaji</h3></div>
           <div class="feature-row"><div class="fic"><i data-lucide="percent"></i></div><div><b>Inatoka Commission Rules</b><span id="aboutFeeCopy">Ada inawekwa na Super Admin na inatumika kwenye server.</span></div></div>
           <div class="feature-row"><div class="fic"><i data-lucide="eye"></i></div><div><b>Ni Wazi Kabla ya Kuthibitisha</b><span>Kiasi cha ada kinaonekana kabla ya kubonyeza Thibitisha.</span></div></div>
-          <div class="feature-row"><div class="fic"><i data-lucide="zap"></i></div><div><b>Hesabu kwa server</b><span>Ada inahesabiwa upya kwenye backend — si kutoka kwa browser peke yake.</span></div></div>
+          <div class="feature-row"><div class="fic"><i data-lucide="zap"></i></div><div><b>Hesabu kwa server</b><span>Ada inahesabiwa upya kwenye backend  -  si kutoka kwa browser peke yake.</span></div></div>
           <p class="hint" style="margin-top:12px;"><a class="link" href="commission-rules.html">Badilisha asilimia kwenye Commission Rules →</a></p>
+        </div>
+        <div class="card" id="twoFaCard">
+          <div class="card-head"><h3>Two-factor login (2FA)</h3></div>
+          <p class="hint">Baada ya password, OTP hutumwa kwa SMS/email kabla ya kuingia.</p>
+          <label class="check-row" style="display:flex;gap:10px;align-items:center;margin-top:12px;">
+            <input type="checkbox" id="otpLoginToggle" />
+            <span>Enable OTP login on this account</span>
+          </label>
+          <button class="btn btn-primary" id="save2faBtn" type="button" style="margin-top:12px;">Save 2FA</button>
+          <p id="twoFaMsg" class="hint" style="margin-top:10px;"></p>
         </div>
       </div>
 
+      <div class="card" id="pendingApprovalCard" style="display:none;margin-bottom:18px;">
+        <div class="card-head"><h3>Pending approvals</h3></div>
+        <div id="pendingApprovalBox" class="hint">…</div>
+      </div>
       <div class="card">
         <div class="card-head"><h3>Historia ya Miamala</h3></div>
         <table>
@@ -92,10 +117,14 @@
   </main>
 </div>
 
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
 <script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
   const s = dimariaGuard();
   if (s && s.role === 'superadmin') {
@@ -148,6 +177,16 @@
       applyFeeLabels();
       document.getElementById('walletBalance').textContent = fmt(res.balance);
       document.getElementById('txCount').textContent = String((res.transactions || []).length);
+      const mode = res.payout_mode || 'auto';
+      const hint = document.getElementById('payoutModeHint');
+      if (hint) {
+        hint.textContent = mode === 'auto'
+          ? 'Automatic mobile money: net amount is sent to the phone below. Keep payout float topped up.'
+          : 'Ledger mode: withdrawal is recorded; cash-out is handled manually.';
+      }
+      if (s && s.phone && !document.getElementById('wdPhone').value) {
+        document.getElementById('wdPhone').value = s.phone;
+      }
       const body = document.getElementById('txBody');
       if(!(res.transactions || []).length){
         body.innerHTML = '<tr><td colspan="6" class="muted">Hakuna miamala bado.</td></tr>';
@@ -156,8 +195,8 @@
           <td class="mono">${tx.reference || ('#'+tx.id)}</td>
           <td>${tx.type}</td>
           <td>${fmt(tx.amount)}</td>
-          <td class="mono" style="color:var(--danger)">${tx.fee > 0 ? fmt(tx.fee) : '—'}</td>
-          <td><span class="badge ok">${tx.status}</span></td>
+          <td class="mono" style="color:var(--danger)">${tx.fee > 0 ? fmt(tx.fee) : ' - '}</td>
+          <td><span class="badge ${tx.status==='completed'?'ok':(tx.status==='failed'?'warn':'')}">${tx.status}</span></td>
           <td>${tx.created_at || ''}</td>
         </tr>`).join('');
       }
@@ -181,10 +220,14 @@
     try{
       const res = await dimariaApi.post('/wallet/withdraw', {
         amount,
+        phone: document.getElementById('wdPhone').value.trim(),
         note: document.getElementById('wdNote').value.trim(),
       });
-      feedback.style.color = 'var(--success)';
-      feedback.textContent = `Umefanikiwa. Ref ${res.data.reference}. Utapokea ${fmt(res.data.net)}.`;
+      const st = res.data.status || 'completed';
+      feedback.style.color = st === 'failed' ? 'var(--danger)' : 'var(--success)';
+      feedback.textContent = st === 'pending'
+        ? `Imewasilishwa. Ref ${res.data.reference}. Malipo yanatumwa — utapokea ${fmt(res.data.net)}.`
+        : `Umefanikiwa. Ref ${res.data.reference}. Utapokea ${fmt(res.data.net)}.`;
       await loadWallet();
     }catch(err){
       feedback.style.color = 'var(--danger)';
@@ -196,6 +239,72 @@
   applyFeeLabels();
   recalc();
   loadWallet();
+
+  async function loadPendingApprovals(){
+    if(!s || s.role !== 'superadmin') return;
+    const card = document.getElementById('pendingApprovalCard');
+    const box = document.getElementById('pendingApprovalBox');
+    if(!card || !box) return;
+    try{
+      const res = await dimariaApi.get('/wallet/pending');
+      const rows = res.pending || [];
+      card.style.display = '';
+      if(!rows.length){
+        box.textContent = 'No withdrawals awaiting approval.';
+        return;
+      }
+      box.innerHTML = rows.map(r => `<div class="list-row">
+        <div class="name">${r.reference} · tenant #${r.tenant_id}<div class="meta">TZS ${Number(r.amount).toLocaleString()} → ${r.payout_phone||'-'}</div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-primary" data-approve="${r.id}">Approve</button>
+          <button class="btn btn-sm btn-ghost" data-reject="${r.id}">Reject</button>
+        </div>
+      </div>`).join('');
+      box.querySelectorAll('[data-approve]').forEach(b => b.onclick = async ()=>{
+        try{ await dimariaApi.post('/wallet/approve',{id:Number(b.dataset.approve)}); await loadPendingApprovals(); await loadWallet(); }
+        catch(e){ alert(e.message); }
+      });
+      box.querySelectorAll('[data-reject]').forEach(b => b.onclick = async ()=>{
+        const reason = prompt('Reject reason:') || 'Rejected';
+        try{ await dimariaApi.post('/wallet/reject',{id:Number(b.dataset.reject), reason}); await loadPendingApprovals(); await loadWallet(); }
+        catch(e){ alert(e.message); }
+      });
+    }catch(e){
+      card.style.display = '';
+      box.textContent = e.message || 'Failed to load approvals';
+    }
+  }
+  loadPendingApprovals();
+
+  (async function load2fa(){
+    try{
+      const res = await dimariaApi.get('/auth/2fa');
+      const toggle = document.getElementById('otpLoginToggle');
+      const btn = document.getElementById('save2faBtn');
+      const msg = document.getElementById('twoFaMsg');
+      if(!toggle) return;
+      toggle.checked = !!res.otp_login_enabled;
+      if(res.forced){
+        toggle.disabled = true;
+        btn.disabled = true;
+        msg.textContent = 'OTP login is required for this account by platform policy.';
+      }
+    }catch(_e){}
+  })();
+  document.getElementById('save2faBtn')?.addEventListener('click', async ()=>{
+    const msg = document.getElementById('twoFaMsg');
+    msg.textContent = 'Saving…'; msg.style.color = '';
+    try{
+      const enabled = !!document.getElementById('otpLoginToggle').checked;
+      await dimariaApi.post('/auth/2fa', { enabled });
+      msg.style.color = 'var(--success)';
+      msg.textContent = enabled ? 'Two-factor login enabled.' : 'Two-factor login disabled.';
+    }catch(e){
+      msg.style.color = 'var(--danger)';
+      msg.textContent = e.message || 'Save failed';
+    }
+  });
 </script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'wallet.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

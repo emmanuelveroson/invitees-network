@@ -6,6 +6,13 @@ declare(strict_types=1);
  * Usage: php scripts/setup.php
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo "Forbidden: run from CLI only.\n";
+    exit(1);
+}
+
 $root = dirname(__DIR__);
 require_once $root . '/config/bootstrap.php';
 

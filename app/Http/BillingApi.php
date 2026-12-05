@@ -12,9 +12,11 @@ use DiMaria\Services\PackageService;
 use DiMaria\Services\PaymentService;
 use DiMaria\Services\PortalSettingsService;
 use DiMaria\Services\RouterService;
+use DiMaria\Services\SchemaMigrator;
 use DiMaria\Services\SessionService;
 use DiMaria\Services\TenantScope;
 use DiMaria\Services\VoucherService;
+use DiMaria\Services\WireGuardService;
 use RuntimeException;
 
 /** INVITEES NETWORK billing extensions (sellers, sessions, orders, mobile API). */
@@ -56,8 +58,15 @@ final class BillingApi
                 $path === '/sellers/unlock' && $method === 'POST' => self::sellersUnlock($auth),
                 $path === '/commission' && $method === 'GET' => self::commissionMe($auth),
                 $path === '/commission/pay' && $method === 'POST' => self::commissionPay($auth),
+                $path === '/commission/withdraw' && $method === 'POST' => self::commissionWithdraw($auth),
                 $path === '/routers/health' && $method === 'GET' => self::routerHealth($auth),
                 $path === '/routers/setup' && $method === 'GET' => self::routerSetup($auth),
+                $path === '/routers/update' && $method === 'POST' => self::routerUpdate($auth),
+                preg_match('#^/routers/(\d+)/wg/enroll$#', $path) === 1 && $method === 'POST' => self::wgEnroll($auth, $path),
+                preg_match('#^/routers/(\d+)/wg/config$#', $path) === 1 && $method === 'GET' => self::wgConfig($auth, $path),
+                preg_match('#^/routers/(\d+)/wg/routeros$#', $path) === 1 && $method === 'GET' => self::wgRouteros($auth, $path),
+                preg_match('#^/routers/(\d+)/wg/status$#', $path) === 1 && $method === 'GET' => self::wgStatus($auth, $path),
+                preg_match('#^/routers/(\d+)/wg$#', $path) === 1 && $method === 'DELETE' => self::wgRevoke($auth, $path),
                 default => false,
             };
         } catch (RuntimeException $e) {
@@ -197,7 +206,14 @@ final class BillingApi
         if ($op === 'confirm' && $user['role'] === 'manager' && empty($data['force'])) {
             // managers can confirm; sellers cannot (not in roles here)
         }
-        $res = (new PaymentService())->manageOrder(TenantScope::requireId($user), (int) ($data['id'] ?? 0), $op, $data);
+        if ($op === 'confirm') {
+            $data['_confirm_note'] = (string) ($data['note'] ?? '');
+            $user['_confirm_note'] = (string) ($data['note'] ?? '');
+        }
+        $tid = $user['role'] === 'superadmin' && !empty($data['tenant_id'])
+            ? (int) $data['tenant_id']
+            : TenantScope::requireId($user);
+        $res = (new PaymentService())->manageOrder($tid, (int) ($data['id'] ?? 0), $op, $data, $user);
         Response::ok(['data' => $res], 'Updated');
         return true;
     }
@@ -315,11 +331,38 @@ final class BillingApi
     private static function commissionPay(AuthService $auth): bool
     {
         $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['superadmin', 'bizowner'], true)) {
+            Response::error('Only Super Admin or business owner can mark commission invoices paid.', 403);
+        }
         $data = Request::json();
         $id = (int) ($data['id'] ?? 0);
-        // Mark paid after manual / USSD confirmation (Snippe charge can be added later)
-        $inv = (new CommissionService())->markInvoicePaid($id);
+        $inv = (new CommissionService())->markInvoicePaid($id, (int) $user['id'], (string) $user['role']);
+        if ($user['role'] === 'bizowner') {
+            TenantScope::assertOwns($user, (int) ($inv['tenant_id'] ?? 0));
+        }
         Response::ok(['invoice' => $inv], 'Commission marked paid');
+        return true;
+    }
+
+    private static function commissionWithdraw(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['reseller', 'installer', 'superadmin'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $data = Request::json();
+        $sellerId = (int) ($data['seller_id'] ?? $user['id']);
+        if ($user['role'] !== 'superadmin' && $sellerId !== (int) $user['id']) {
+            Response::error('Forbidden', 403);
+        }
+        $phone = (string) ($data['phone'] ?? $user['phone'] ?? '');
+        $amount = (float) ($data['amount'] ?? 0);
+        try {
+            $res = (new CommissionService())->withdrawSeller($sellerId, $amount, $phone, (int) $user['id']);
+        } catch (\Throwable $e) {
+            Response::error($e->getMessage(), 422);
+        }
+        Response::ok(['data' => $res], $res['message'] ?? 'Seller payout submitted');
         return true;
     }
 
@@ -364,6 +407,118 @@ final class BillingApi
         $omada->ensureRadiusSecret($id);
         $router = (new RouterService())->get($id);
         Response::ok(['setup' => $omada->setupSheet($router ?: [])]);
+        return true;
+    }
+
+    private static function routerUpdate(AuthService $auth): bool
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'superadmin', 'manager', 'installer'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $data = Request::json();
+        $id = (int) ($data['router_id'] ?? $data['id'] ?? 0);
+        $svc = new RouterService();
+        $router = $svc->get($id);
+        if (!$router) {
+            Response::error('Router not found', 404);
+        }
+        if ($user['role'] !== 'superadmin') {
+            TenantScope::assertOwns($user, (int) $router['tenant_id']);
+        }
+        $updated = $svc->updateCredentials($id, $data);
+        if ($updated) {
+            unset($updated['api_pass_enc']);
+        }
+        Response::ok(['router' => $updated], 'Router updated');
+        return true;
+    }
+
+    private static function wgRouterId(string $path): int
+    {
+        if (preg_match('#^/routers/(\d+)/wg#', $path, $m)) {
+            return (int) $m[1];
+        }
+        return 0;
+    }
+
+    private static function wgLoadRouter(AuthService $auth, string $path): array
+    {
+        $user = $auth->requireLogin();
+        if (!in_array($user['role'], ['bizowner', 'superadmin', 'manager', 'installer'], true)) {
+            Response::error('Forbidden', 403);
+        }
+        $id = self::wgRouterId($path);
+        $router = (new RouterService())->get($id);
+        if (!$router) {
+            Response::error('Router not found', 404);
+        }
+        if ($user['role'] !== 'superadmin') {
+            TenantScope::assertOwns($user, (int) $router['tenant_id']);
+        }
+        return $router;
+    }
+
+    private static function wgEnroll(AuthService $auth, string $path): bool
+    {
+        $router = self::wgLoadRouter($auth, $path);
+        SchemaMigrator::run();
+        $res = (new WireGuardService())->enroll($router);
+        Response::ok($res, $res['message'] ?? 'OK');
+        return true;
+    }
+
+    private static function wgConfig(AuthService $auth, string $path): bool
+    {
+        $router = self::wgLoadRouter($auth, $path);
+        $wg = new WireGuardService();
+        $peer = $wg->peerForRouter((int) $router['id']);
+        if (!$peer) {
+            Response::error('Not enrolled', 404);
+        }
+        $conf = $wg->buildConf($peer);
+        if ((string) (Request::input('download') ?? '') === '1') {
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Content-Disposition: attachment; filename="invitees-router-' . (int) $router['id'] . '.conf"');
+            echo $conf;
+            exit;
+        }
+        Response::ok(['conf' => $conf, 'peer' => ['id' => (int) $peer['id'], 'address_cidr' => $peer['address_cidr']]]);
+        return true;
+    }
+
+    private static function wgRouteros(AuthService $auth, string $path): bool
+    {
+        $router = self::wgLoadRouter($auth, $path);
+        $wg = new WireGuardService();
+        $peer = $wg->peerForRouter((int) $router['id']);
+        if (!$peer) {
+            Response::error('Not enrolled', 404);
+        }
+        $rsc = $wg->buildRosScript($peer, $router);
+        if ((string) (Request::input('download') ?? '') === '1') {
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Content-Disposition: attachment; filename="invitees-router-' . (int) $router['id'] . '.rsc"');
+            echo $rsc;
+            exit;
+        }
+        Response::ok(['rsc' => $rsc]);
+        return true;
+    }
+
+    private static function wgStatus(AuthService $auth, string $path): bool
+    {
+        $router = self::wgLoadRouter($auth, $path);
+        $res = (new WireGuardService())->status($router);
+        Response::ok($res, $res['message'] ?? 'OK');
+        return true;
+    }
+
+    private static function wgRevoke(AuthService $auth, string $path): bool
+    {
+        $router = self::wgLoadRouter($auth, $path);
+        $res = (new WireGuardService())->revoke($router);
+        Response::ok($res, $res['message'] ?? 'OK');
         return true;
     }
 

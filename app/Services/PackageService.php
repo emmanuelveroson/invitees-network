@@ -14,6 +14,7 @@ final class PackageService
     public function __construct(?PDO $db = null)
     {
         $this->db = $db ?: Database::pdo();
+        SchemaMigrator::run($this->db);
     }
 
     public function list(int $tenantId, bool $portalOnly = false): array
@@ -35,6 +36,7 @@ final class PackageService
         if ($name === '') {
             throw new RuntimeException('Package name required.');
         }
+        $siteId = isset($data['site_id']) && (int) $data['site_id'] > 0 ? (int) $data['site_id'] : null;
         $fields = [
             'name' => $name,
             'price_tzs' => (int) ($data['price_tzs'] ?? 0),
@@ -46,6 +48,7 @@ final class PackageService
             'max_devices' => max(1, (int) ($data['max_devices'] ?? 1)),
             'show_on_portal' => array_key_exists('show_on_portal', $data) ? (!empty($data['show_on_portal']) ? 1 : 0) : 1,
             'sort_order' => (int) ($data['sort_order'] ?? 0),
+            'site_id' => $siteId,
         ];
         if ($id > 0) {
             $chk = $this->db->prepare('SELECT id FROM packages WHERE id = ? AND tenant_id = ?');
@@ -54,18 +57,18 @@ final class PackageService
                 throw new RuntimeException('Package not found.');
             }
             $this->db->prepare(
-                'UPDATE packages SET name=?, price_tzs=?, duration_minutes=?, data_mb=?, speed_kbps=?, is_active=?, is_featured=?, max_devices=?, show_on_portal=?, sort_order=? WHERE id=?'
+                'UPDATE packages SET name=?, price_tzs=?, duration_minutes=?, data_mb=?, speed_kbps=?, is_active=?, is_featured=?, max_devices=?, show_on_portal=?, sort_order=?, site_id=? WHERE id=?'
             )->execute([
                 $fields['name'], $fields['price_tzs'], $fields['duration_minutes'], $fields['data_mb'], $fields['speed_kbps'],
-                $fields['is_active'], $fields['is_featured'], $fields['max_devices'], $fields['show_on_portal'], $fields['sort_order'], $id,
+                $fields['is_active'], $fields['is_featured'], $fields['max_devices'], $fields['show_on_portal'], $fields['sort_order'], $fields['site_id'], $id,
             ]);
         } else {
             $this->db->prepare(
-                'INSERT INTO packages (tenant_id, name, price_tzs, duration_minutes, data_mb, speed_kbps, is_active, is_featured, max_devices, show_on_portal, sort_order)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+                'INSERT INTO packages (tenant_id, name, price_tzs, duration_minutes, data_mb, speed_kbps, is_active, is_featured, max_devices, show_on_portal, sort_order, site_id)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
             )->execute([
                 $tenantId, $fields['name'], $fields['price_tzs'], $fields['duration_minutes'], $fields['data_mb'], $fields['speed_kbps'],
-                $fields['is_active'], $fields['is_featured'], $fields['max_devices'], $fields['show_on_portal'], $fields['sort_order'],
+                $fields['is_active'], $fields['is_featured'], $fields['max_devices'], $fields['show_on_portal'], $fields['sort_order'], $fields['site_id'],
             ]);
             $id = (int) $this->db->lastInsertId();
         }

@@ -1,0 +1,27 @@
+services:
+  invitees-wg:
+    build: .
+    container_name: invitees-wg
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv4.ip_forward=1
+    ports:
+      - "51820:51820/udp"
+      - "8787:8787/tcp"
+    environment:
+      WG_IFACE: wg0
+      WG_LISTEN_PORT: 51820
+      WG_ADDRESS: 10.66.0.1/24
+      WG_AGENT_PORT: 8787
+      WG_AGENT_TOKEN: ${WG_AGENT_TOKEN:-change-me}
+    volumes:
+      - wg-data:/var/lib/invitees-wg
+      - wg-etc:/etc/wireguard
+
+volumes:
+  wg-data:
+  wg-etc:

@@ -1,161 +1,392 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Routers &amp; Health — INVITEES NETWORK</title>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Routers &amp; Health  -  INVITEES NETWORK</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
+<style>
+.wiz-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.wiz-step{flex:1;min-width:120px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-weight:700;color:var(--text-dim)}
+.wiz-step.on{border-color:var(--accent-2);color:var(--accent-2);background:color-mix(in srgb,var(--accent-2) 8%,#fff)}
+.wiz-step b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px;opacity:.75}
+.wiz-pane{display:none}.wiz-pane.on{display:block}
+.pre-box{font-family:var(--font-mono);font-size:11px;white-space:pre-wrap;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px;max-height:220px;overflow:auto}
+</style>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
       <div class="brand-name">INVITEES<span id="consoleLabel">Console</span></div>
     </div>
-    <a class="nav-home-link" href="/">Home</a>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item active" href="router-health.html"><i data-lucide="router"></i>Routers &amp; Health</a>
-    <a class="nav-item" href="customers.html"><i data-lucide="users"></i>Customers</a>
-    <a class="nav-item" href="portal.html"><i data-lucide="monitor-smartphone"></i>Portal</a>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-role-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta"><div class="ws-title">Routers</div><div class="ws-sub">INVITEES NETWORK</div></div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Routers &amp; Health</h1><div class="sub">Live MikroTik API status · captive portal provision</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div>
+          <h1>Routers &amp; Health</h1>
+          <div class="sub">Secure tunnel · router API · captive portal</div>
+        </div>
+      </div>
       <div class="topbar-right">
-        <button class="btn btn-ghost btn-sm" id="pollBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Poll now</button>
-        <div class="theme-switch"><div class="theme-dot" data-t="invitees"></div><div class="theme-dot" data-t="usiku"></div></div>
+        <button class="btn btn-ghost btn-sm" id="pollBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Poll all</button>
         <div class="profile-menu">
-          <div class="profile-chip"><div class="avatar">U</div><div><div class="who">User</div><div class="role">Role</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
-          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+          <button type="button" class="profile-chip" aria-haspopup="menu" aria-expanded="false">
+            <div class="avatar">U</div>
+            <div class="chip-meta"><div class="who">User</div><div class="role">Role</div></div>
+            <i data-lucide="chevron-down" class="chip-chevron"></i>
+          </button>
+          <div class="profile-dropdown" role="menu">
+            <button type="button" class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka / Logout</button>
+          </div>
         </div>
       </div>
     </div>
-    <div class="content">
-      <div class="grid g-2" style="align-items:start;margin-bottom:18px;">
-        <div class="card">
-          <div class="card-head"><h3>Add MikroTik</h3></div>
-          <div class="field"><label>Name</label><input class="input" id="rName" placeholder="Core-RB4011"></div>
-          <div class="field"><label>Host (IP or host:8728)</label><input class="input" id="rHost" placeholder="192.168.88.1"></div>
+    <div class="content ops-dash">
+      <div class="ops-panel">
+        <div class="ops-panel-head">
+          <h2>Provision wizard</h2>
+          <div class="ops-select" id="wizRouterLabel">New device</div>
+        </div>
+        <div class="wiz-steps">
+          <div class="wiz-step on" data-step-tab="1"><b>Step 1</b>Label device</div>
+          <div class="wiz-step" data-step-tab="2"><b>Step 2</b>Enroll tunnel</div>
+          <div class="wiz-step" data-step-tab="3"><b>Step 3</b>Connect API</div>
+          <div class="wiz-step" data-step-tab="4"><b>Step 4</b>Provision hotspot</div>
+        </div>
+
+        <div class="wiz-pane on" data-pane="1">
+          <div class="grid g-2" style="align-items:start">
+            <div>
+              <div class="field"><label>Name</label><input class="input" id="rName" placeholder="Shop-Front WiFi"></div>
+              <div class="field"><label>Model ID</label><input class="input" id="rModel" placeholder="RB952Ui-5ac2nD"></div>
+              <div class="field"><label>Serial number</label><input class="input" id="rSerial" placeholder="CC3E0C1138A3/037/r2"></div>
+              <div class="field-row">
+                <div class="field"><label>Ethernet MAC</label><input class="input" id="rEth" placeholder="48:8F:5A:E4:42:9E"></div>
+                <div class="field"><label>Wireless MAC</label><input class="input" id="rWlan" placeholder="48:8F:5A:E4:42:A4"></div>
+              </div>
+              <div class="field"><label>Location / site</label>
+                <select class="select" id="rSite"><option value=""> -  Unassigned  - </option></select>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="presetHap">Use hAP ac lite label</button>
+              <button type="button" class="btn btn-primary" id="saveLabelBtn" style="margin-left:8px">Save &amp; continue</button>
+              <div class="hint" id="addMsg" style="margin-top:10px"></div>
+            </div>
+            <div class="ops-status-card">
+              <div class="ops-status-ic ok"><i data-lucide="router"></i></div>
+              <div>
+                <div class="sn">Label first</div>
+                <div class="su">No IP or WireGuard required yet. Capture SN/MAC, then enroll a tunnel for routers without a public IP.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wiz-pane" data-pane="2">
+          <p class="muted" style="margin:0 0 14px;font-size:13px">Creates a WireGuard peer on the INVITEES agent and gives you a RouterOS script to paste on the board.</p>
+          <button type="button" class="btn btn-primary" id="enrollBtn">Enroll tunnel</button>
+          <button type="button" class="btn btn-ghost" id="dlConf" disabled>Download .conf</button>
+          <button type="button" class="btn btn-ghost" id="dlRsc" disabled>Download .rsc</button>
+          <button type="button" class="btn btn-ghost" id="refreshTunnel" disabled>Refresh status</button>
+          <div style="margin-top:12px"><span class="ops-pill warn" id="tunnelPill">Tunnel unknown</span></div>
+          <div class="pre-box" id="rscPreview" style="margin-top:14px">Enroll to preview RouterOS script…</div>
+          <div class="hint" id="enrollMsg" style="margin-top:10px"></div>
+          <div style="margin-top:16px">
+            <button type="button" class="btn btn-primary" id="toStep3" disabled>Continue to API</button>
+          </div>
+        </div>
+
+        <div class="wiz-pane" data-pane="3">
+          <p class="muted" style="margin:0 0 14px;font-size:13px">When the tunnel is up, management IP is preferred. You can still use LAN IP for local installs.</p>
+          <div class="field"><label>Host (mgmt IP, LAN IP, or host:8728)</label><input class="input" id="rHost" placeholder="10.66.0.12 or 192.168.88.1"></div>
           <div class="field-row">
             <div class="field"><label>API user</label><input class="input" id="rUser" value="admin"></div>
             <div class="field"><label>API password</label><input class="input" id="rPass" type="password"></div>
           </div>
-          <button class="btn btn-primary" id="addBtn">Save &amp; probe</button>
-          <div class="hint" id="addMsg" style="margin-top:10px;"></div>
+          <button type="button" class="btn btn-primary" id="saveApiBtn">Save credentials</button>
+          <button type="button" class="btn btn-ghost" id="pollOneBtn">Poll now</button>
+          <div class="hint" id="apiMsg" style="margin-top:10px"></div>
+          <div style="margin-top:16px">
+            <button type="button" class="btn btn-primary" id="toStep4">Continue to provision</button>
+          </div>
         </div>
-        <div class="card">
-          <div class="card-head"><h3>Captive portal</h3></div>
-          <p class="hint">After adding a router, click <b>Provision</b> to allow your portal domain in Hotspot Walled Garden. Point Hotspot login to:</p>
-          <p class="mono" id="portalUrl" style="font-size:12px;word-break:break-all;"></p>
+
+        <div class="wiz-pane" data-pane="4">
+          <p class="hint">Provision opens walled-garden for your portal domain. Point Hotspot login to:</p>
+          <p class="mono" id="portalUrl" style="font-size:12px;word-break:break-all;margin:8px 0 16px"></p>
+          <button type="button" class="btn btn-primary" id="provBtn">Provision hotspot</button>
+          <div class="hint" id="provMsg" style="margin-top:10px"></div>
         </div>
       </div>
-      <div class="grid g-3" id="routerGrid"><div class="hint">Inapakia…</div></div>
+
+      <section class="ops-panel">
+        <div class="ops-panel-head"><h2>Router catalog</h2></div>
+        <div class="grid g-3" id="routerGrid"><div class="hint">Inapakia…</div></div>
+      </section>
       <div class="footer-note">INVITEES NETWORK · Router Health</div>
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/dashboard.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/dashboard.js?v=20261204wg"></script>
 <script>
-  const s = dimariaGuard();
-  if(s && s.role !== 'superadmin') document.getElementById('consoleLabel').textContent = 'Business Owner Console';
-  const tenantQs = (s && s.tenant_id) ? ('?tenant_id=' + s.tenant_id) : '?tenant_id=1';
-  document.getElementById('portalUrl').textContent = location.origin + '/pages/portal.html' + tenantQs;
+  const s = dimariaGuard(['superadmin','bizowner','manager','installer']);
+  let currentId = null;
+  let lastConf = '';
+  let lastRsc = '';
+
+  function setStep(n){
+    document.querySelectorAll('[data-step-tab]').forEach(el=>{
+      el.classList.toggle('on', Number(el.dataset.stepTab)===n);
+    });
+    document.querySelectorAll('[data-pane]').forEach(el=>{
+      el.classList.toggle('on', Number(el.dataset.pane)===n);
+    });
+  }
+
+  function pill(el, status){
+    el.className = 'ops-pill ' + (status==='up'?'ok':status==='down'?'bad':'warn');
+    el.textContent = 'Tunnel ' + (status||'unknown');
+  }
+
+  function downloadText(filename, text){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type:'text/plain'}));
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  document.getElementById('presetHap').addEventListener('click', ()=>{
+    document.getElementById('rName').value = 'hAP ac lite';
+    document.getElementById('rModel').value = 'RB952Ui-5ac2nD';
+    document.getElementById('rSerial').value = '';
+    document.getElementById('rEth').value = '';
+    document.getElementById('rWlan').value = '';
+    document.getElementById('addMsg').textContent = 'Label preset ready - fill SN/MAC if known, then Save.';
+  });
+
+  async function loadSites(){
+    try{
+      const res = await dimariaApi.get('/sites');
+      const sel = document.getElementById('rSite');
+      (res.sites||[]).forEach(site=>{
+        const o = document.createElement('option');
+        o.value = site.id; o.textContent = site.name;
+        sel.appendChild(o);
+      });
+    }catch(_e){}
+  }
 
   async function loadRouters(){
     const res = await dimariaApi.get('/routers');
     const list = res.routers || [];
     const grid = document.getElementById('routerGrid');
     if(!list.length){
-      grid.innerHTML = '<div class="empty-state"><div class="eic"><i data-lucide="router"></i></div><h3>Hakuna router</h3><p>Ongeza MikroTik na API credentials hapo juu.</p></div>';
-      if(window.lucide) lucide.createIcons();
+      grid.innerHTML = '<div class="hint">No routers yet - use the wizard above.</div>';
       return;
     }
     grid.innerHTML = list.map(r=>{
       const ok = r.status === 'online';
+      const tun = r.tunnel_status || 'unknown';
       return `<div class="card hover-pop">
         <div class="card-head"><h3>${r.name}</h3><span class="badge ${ok?'ok':'bad'}">${r.status||'unknown'}</span></div>
-        <div class="muted" style="font-size:12px;margin-bottom:10px;">${r.host||'no host'} · ${r.vendor}</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;font-weight:700;margin-bottom:12px;">
-          <div><span class="muted" style="font-weight:600">Sessions</span><br>${r.live_sessions||0}</div>
-          <div><span class="muted" style="font-weight:600">Bandwidth</span><br>${r.bandwidth_mbps||0}</div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px">${r.host||r.mgmt_ip||'No host'} · ${r.model_id||(r.vendor && r.vendor.toLowerCase()==='mikrotik' ? 'Router' : (r.vendor||'Router'))}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+          <span class="ops-pill ${ok?'ok':'bad'}">API ${r.status||'?'}</span>
+          <span class="ops-pill ${tun==='up'?'ok':tun==='down'?'bad':'warn'}">Tunnel ${tun}</span>
         </div>
-        <div class="muted" style="font-size:11px;margin-bottom:10px;">Last seen: ${r.last_seen_at||'—'}</div>
-        <button class="btn btn-ghost btn-sm" data-prov="${r.id}"><i data-lucide="shield" style="width:13px;height:13px"></i> Provision portal</button>
-        <button class="btn btn-ghost btn-sm" data-health="${r.id}"><i data-lucide="heart-pulse" style="width:13px;height:13px"></i> Health chain</button>
-        <button class="btn btn-ghost btn-sm" data-setup="${r.id}"><i data-lucide="scroll-text" style="width:13px;height:13px"></i> Setup sheet</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" data-select="${r.id}">Select</button>
+          <button class="btn btn-ghost btn-sm" data-prov="${r.id}">Provision</button>
+          <button class="btn btn-ghost btn-sm" data-rev="${r.id}">Revoke WG</button>
+        </div>
       </div>`;
     }).join('');
     if(window.lucide) lucide.createIcons();
+    grid.querySelectorAll('[data-select]').forEach(btn=>{
+      btn.addEventListener('click', ()=> selectRouter(Number(btn.dataset.select), list));
+    });
     grid.querySelectorAll('[data-prov]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
-        btn.disabled = true;
         try{
-          const r = await dimariaApi.post('/routers/provision', { router_id: Number(btn.dataset.prov) });
-          alert((r.data && r.data.message) || r.message || 'Done');
-        }catch(e){ alert(e.message||'Failed'); }
-        btn.disabled = false;
-      });
-    });
-    grid.querySelectorAll('[data-health]').forEach(btn=>{
-      btn.addEventListener('click', async ()=>{
-        try{
-          const r = await dimariaApi.get('/routers/health?id=' + btn.dataset.health);
-          const checks = (r.chain && r.chain.checks) || [];
-          alert(checks.map(c => (c.ok?'OK':'FAIL') + ' · ' + c.name + ': ' + c.msg).join('\n') || JSON.stringify(r));
+          const out = await dimariaApi.post('/routers/provision', { router_id: Number(btn.dataset.prov) });
+          alert(out.message||'Done');
         }catch(e){ alert(e.message||'Failed'); }
       });
     });
-    grid.querySelectorAll('[data-setup]').forEach(btn=>{
+    grid.querySelectorAll('[data-rev]').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
+        if(!confirm('Revoke WireGuard peer?')) return;
         try{
-          const r = await dimariaApi.get('/routers/setup?id=' + btn.dataset.setup);
-          const s = r.setup || {};
-          alert(['INVITEES NETWORK setup', s.portal_url||'', ...(s.steps||[])].join('\n'));
+          await dimariaApi.del('/routers/'+btn.dataset.rev+'/wg');
+          await loadRouters();
         }catch(e){ alert(e.message||'Failed'); }
       });
     });
   }
 
-  document.getElementById('pollBtn').addEventListener('click', async ()=>{
-    const btn = document.getElementById('pollBtn');
-    btn.disabled = true;
-    try{ await dimariaApi.post('/routers/poll', {}); await loadRouters(); }
-    catch(e){ alert(e.message||'Poll failed'); }
-    btn.disabled = false;
-  });
+  function selectRouter(id, list){
+    const r = (list||[]).find(x=>Number(x.id)===id);
+    if(!r) return;
+    currentId = id;
+    document.getElementById('wizRouterLabel').textContent = r.name + ' #' + id;
+    document.getElementById('rName').value = r.name||'';
+    document.getElementById('rModel').value = r.model_id||'';
+    document.getElementById('rSerial').value = r.serial_number||'';
+    document.getElementById('rEth').value = r.eth_mac||'';
+    document.getElementById('rWlan').value = r.wlan_mac||'';
+    document.getElementById('rHost').value = r.host || r.mgmt_ip || '';
+    document.getElementById('rUser').value = r.api_user || 'admin';
+    pill(document.getElementById('tunnelPill'), r.tunnel_status||'unknown');
+    document.getElementById('dlConf').disabled = false;
+    document.getElementById('dlRsc').disabled = false;
+    document.getElementById('refreshTunnel').disabled = false;
+    document.getElementById('toStep3').disabled = false;
+    setStep(2);
+  }
 
-  document.getElementById('addBtn').addEventListener('click', async ()=>{
+  document.getElementById('saveLabelBtn').addEventListener('click', async ()=>{
     const msg = document.getElementById('addMsg');
     msg.textContent = 'Saving…';
     try{
-      const res = await dimariaApi.post('/routers', {
+      const payload = {
         name: document.getElementById('rName').value.trim(),
-        host: document.getElementById('rHost').value.trim(),
-        api_user: document.getElementById('rUser').value.trim(),
-        api_pass: document.getElementById('rPass').value,
-      });
-      msg.style.color = 'var(--success)';
-      msg.textContent = 'Saved. ' + ((res.health && res.health.message) || '');
-      document.getElementById('rPass').value = '';
+        model: document.getElementById('rModel').value.trim(),
+        serial: document.getElementById('rSerial').value.trim(),
+        eth_mac: document.getElementById('rEth').value.trim(),
+        wlan_mac: document.getElementById('rWlan').value.trim(),
+        site_id: document.getElementById('rSite').value || null,
+        vendor: 'router',
+      };
+      if(currentId){
+        payload.router_id = currentId;
+        const out = await dimariaApi.post('/routers/update', payload);
+        currentId = out.router.id;
+        msg.textContent = 'Updated';
+      }else{
+        const out = await dimariaApi.post('/routers', payload);
+        currentId = out.router.id;
+        msg.textContent = out.message || 'Saved';
+      }
+      document.getElementById('wizRouterLabel').textContent = (payload.name||'Router') + ' #' + currentId;
+      document.getElementById('enrollBtn').disabled = false;
+      setStep(2);
       await loadRouters();
     }catch(e){
-      msg.style.color = 'var(--danger)';
-      msg.textContent = e.message || 'Failed';
+      msg.textContent = e.message || 'Save failed';
     }
   });
 
-  document.addEventListener('DOMContentLoaded', ()=>{
-    inviteesFillProfile(s);
-    loadRouters().catch(e=>{
-      document.getElementById('routerGrid').innerHTML = '<div class="hint" style="color:var(--danger)">'+(e.message||'Error')+'</div>';
-    });
+  document.getElementById('enrollBtn').addEventListener('click', async ()=>{
+    if(!currentId){ alert('Save a device label first'); return; }
+    const msg = document.getElementById('enrollMsg');
+    msg.textContent = 'Enrolling…';
+    try{
+      const out = await dimariaApi.post('/routers/'+currentId+'/wg/enroll', {});
+      lastConf = out.conf || '';
+      lastRsc = out.rsc || '';
+      document.getElementById('rscPreview').textContent = lastRsc || '(empty)';
+      document.getElementById('dlConf').disabled = !lastConf;
+      document.getElementById('dlRsc').disabled = !lastRsc;
+      document.getElementById('refreshTunnel').disabled = false;
+      document.getElementById('toStep3').disabled = false;
+      if(out.peer && out.peer.address_cidr){
+        const ip = String(out.peer.address_cidr).split('/')[0];
+        if(!document.getElementById('rHost').value) document.getElementById('rHost').value = ip;
+      }
+      msg.textContent = out.message || 'Enrolled';
+      pill(document.getElementById('tunnelPill'), 'down');
+      await loadRouters();
+    }catch(e){ msg.textContent = e.message || 'Enroll failed'; }
+  });
+
+  document.getElementById('dlConf').addEventListener('click', ()=>{
+    if(lastConf) downloadText('invitees-router-'+currentId+'.conf', lastConf);
+    else window.open('../api/routers/'+currentId+'/wg/config?download=1', '_blank');
+  });
+  document.getElementById('dlRsc').addEventListener('click', ()=>{
+    if(lastRsc) downloadText('invitees-router-'+currentId+'.rsc', lastRsc);
+    else window.open('../api/routers/'+currentId+'/wg/routeros?download=1', '_blank');
+  });
+  document.getElementById('refreshTunnel').addEventListener('click', async ()=>{
+    if(!currentId) return;
+    try{
+      const out = await dimariaApi.get('/routers/'+currentId+'/wg/status');
+      pill(document.getElementById('tunnelPill'), out.tunnel_status||'unknown');
+      await loadRouters();
+    }catch(e){ alert(e.message||'Status failed'); }
+  });
+  document.getElementById('toStep3').addEventListener('click', ()=> setStep(3));
+  document.getElementById('toStep4').addEventListener('click', ()=> setStep(4));
+
+  document.getElementById('saveApiBtn').addEventListener('click', async ()=>{
+    if(!currentId){ alert('Select or save a router first'); return; }
+    const msg = document.getElementById('apiMsg');
+    try{
+      await dimariaApi.post('/routers/update', {
+        router_id: currentId,
+        host: document.getElementById('rHost').value.trim(),
+        api_user: document.getElementById('rUser').value.trim() || 'admin',
+        api_pass: document.getElementById('rPass').value,
+      });
+      msg.textContent = 'Credentials saved';
+      await loadRouters();
+    }catch(e){ msg.textContent = e.message||'Failed'; }
+  });
+
+  document.getElementById('pollOneBtn').addEventListener('click', async ()=>{
+    try{
+      await dimariaApi.post('/routers/poll', {});
+      document.getElementById('apiMsg').textContent = 'Poll complete';
+      await loadRouters();
+    }catch(e){ document.getElementById('apiMsg').textContent = e.message||'Poll failed'; }
+  });
+
+  document.getElementById('provBtn').addEventListener('click', async ()=>{
+    if(!currentId){ alert('Select a router'); return; }
+    const msg = document.getElementById('provMsg');
+    try{
+      const out = await dimariaApi.post('/routers/provision', { router_id: currentId });
+      msg.textContent = out.message || 'Provisioned';
+    }catch(e){ msg.textContent = e.message||'Failed'; }
+  });
+
+  document.getElementById('pollBtn').addEventListener('click', async ()=>{
+    try{ await dimariaApi.post('/routers/poll', {}); await loadRouters(); }
+    catch(e){ alert(e.message||'Poll failed'); }
+  });
+
+  document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'router-health.html', workspace: 'Routers workspace' });
+    if(window.lucide) lucide.createIcons();
+    const tenantQs = (s && s.tenant_id) ? ('?tenant_id=' + s.tenant_id) : '?tenant_id=1';
+    const base = location.pathname.includes('/wifi/') ? '/wifi' : '';
+    document.getElementById('portalUrl').textContent = location.origin + base + '/pages/portal.html' + tenantQs;
+    await loadSites();
+    await loadRouters();
   });
 </script>
 </body>

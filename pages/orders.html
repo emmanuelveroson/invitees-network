@@ -1,28 +1,39 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Payment Orders — INVITEES NETWORK</title>
+<title>Payment Orders  -  INVITEES NETWORK</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
-    <div class="brand"><div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div><div class="brand-name">INVITEES<span>Owner</span></div></div>
-    <a class="nav-home-link" href="/">Home</a>
-    <a class="nav-item" href="agent-admin.html"><i data-lucide="layout-dashboard"></i>Dashboard</a>
-    <a class="nav-item" href="sessions.html"><i data-lucide="activity"></i>Sessions</a>
-    <a class="nav-item active" href="orders.html"><i data-lucide="receipt"></i>Orders</a>
-    <a class="nav-item" href="payment-settings.html"><i data-lucide="credit-card"></i>Gateways</a>
-    <a class="nav-item" href="wallet.html"><i data-lucide="wallet"></i>Wallet</a>
+    <div class="brand">
+      <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Owner</span></div>
+    </div>
+    <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
+    <div data-owner-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Owner</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
   <main class="main">
     <div class="topbar">
-      <div><h1>Orders desk</h1><div class="sub">Snippe payments · recheck / confirm / fail · INVITEES NETWORK</div></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div><h1>Orders desk</h1><div class="sub">Payments · recheck / confirm / fail · INVITEES NETWORK</div></div>
       <div class="topbar-right">
         <select class="input" id="statusFilter" style="width:auto">
           <option value="all">All</option>
@@ -41,9 +52,14 @@
     </div>
   </main>
 </div>
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
 dimariaGuard(['bizowner','manager','superadmin']);
 async function load(){
@@ -52,21 +68,41 @@ async function load(){
   const res = await dimariaApi.get('/payments/orders' + q);
   const tb = document.querySelector('#ordTable tbody');
   tb.innerHTML = (res.orders||[]).map(o => `<tr>
-    <td>${o.id}</td><td>TZS ${Number(o.amount_tzs).toLocaleString()}</td><td>${o.phone||'—'}</td>
-    <td style="font-size:11px">${o.external_ref||'—'}</td><td><strong>${o.status}</strong></td><td>${o.created_at||''}</td>
+    <td>${o.id}</td><td>TZS ${Number(o.amount_tzs).toLocaleString()}</td><td>${o.phone||' - '}</td>
+    <td style="font-size:11px">${o.external_ref||' - '}</td><td><strong>${o.status}</strong></td><td>${o.created_at||''}</td>
     <td style="white-space:nowrap">
       <button class="btn btn-ghost btn-sm" data-op="recheck" data-id="${o.id}">Recheck</button>
       <button class="btn btn-ghost btn-sm" data-op="confirm" data-id="${o.id}">Confirm</button>
+      <button class="btn btn-ghost btn-sm" data-op="refund" data-id="${o.id}">Refund</button>
       <button class="btn btn-ghost btn-sm" data-op="fail" data-id="${o.id}">Fail</button>
       <button class="btn btn-ghost btn-sm" data-op="cancel" data-id="${o.id}">Cancel</button>
     </td></tr>`).join('') || '<tr><td colspan="7">No orders</td></tr>';
   tb.querySelectorAll('[data-op]').forEach(b => b.onclick = async ()=>{
-    await dimariaApi.post('/payments/orders/manage',{id:Number(b.dataset.id), op:b.dataset.op});
-    load();
+    const op = b.dataset.op;
+    const payload = {id:Number(b.dataset.id), op};
+    if(op === 'confirm'){
+      const note = prompt('Confirm note (Super Admin only — prefer Recheck first):') || '';
+      payload.note = note;
+    }
+    if(op === 'refund'){
+      const reason = prompt('Refund reason:') || '';
+      if(!reason) return;
+      payload.reason = reason;
+      try{
+        await dimariaApi.post('/payments/refund',{id:Number(b.dataset.id), reason});
+        load();
+        return;
+      }catch(e){ alert(e.message); return; }
+    }
+    try{
+      await dimariaApi.post('/payments/orders/manage', payload);
+      load();
+    }catch(e){ alert(e.message); }
   });
 }
 reload.onclick = load; statusFilter.onchange = load;
 load().catch(e => alert(e.message));
 </script>
+<script>document.addEventListener('DOMContentLoaded',()=>{ if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'orders.html', workspace: 'Workspace' }); });</script>
 </body>
 </html>

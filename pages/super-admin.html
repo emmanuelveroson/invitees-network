@@ -1,66 +1,188 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="invitees">
+<html lang="en" data-theme="ops" data-lock-theme="ops">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Super Admin — INVITEES NETWORK</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Super Admin  -  INVITEES NETWORK</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/css/theme.css">
-<link rel="stylesheet" href="../assets/css/app.css">
-<link rel="stylesheet" href="../assets/css/auth.css">
+<link rel="stylesheet" href="../assets/css/theme.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/fintech-bg.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/app.css?v=20261204wg">
+<link rel="stylesheet" href="../assets/css/auth.css?v=20261204wg">
 <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="ops-body">
 <div class="shell">
+  <div class="sidebar-backdrop" data-sidebar-close></div>
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark brand-mark-logo"><img src="../assets/brand/invitees-network-logo.png" alt="INVITEES NETWORK" /></div>
-      <div class="brand-name">INVITEES<span>Super Admin Console</span></div>
+      <div class="brand-name">INVITEES<span id="consoleLabel">Super Admin</span></div>
     </div>
     <a class="nav-home-link" href="../"><i data-lucide="arrow-left" style="width:13px;height:13px"></i> Home</a>
-    <div class="nav-group-label">Platform</div>
     <div data-sa-nav></div>
+    <div class="sidebar-spacer"></div>
+    <div class="workspace-chip" data-workspace-chip>
+      <span class="ws-dot" aria-hidden="true"></span>
+      <div class="ws-meta">
+        <div class="ws-title">Super Admin</div>
+        <div class="ws-sub">INVITEES NETWORK</div>
+      </div>
+    </div>
   </aside>
 
   <main class="main">
     <div class="topbar">
-      <div><h1 data-greet>Super Admin</h1><div class="sub">Platform-wide overview · INVITEES NETWORK</div></div>
-      <div class="topbar-right">
-        <div class="theme-switch">
-          <div class="theme-dot" data-t="invitees"></div>
-          <div class="theme-dot" data-t="serengeti"></div>
-          <div class="theme-dot" data-t="usiku"></div>
-          <div class="theme-dot" data-t="anga"></div>
+      <div class="topbar-left">
+        <button type="button" class="menu-btn" data-sidebar-toggle aria-label="Open menu"><span></span><span></span><span></span></button>
+        <div>
+          <h1>Dashboard</h1>
+          <div class="sub" data-greet>Platform overview · INVITEES NETWORK</div>
         </div>
+      </div>
+      <div class="topbar-right">
         <div class="profile-menu">
-          <div class="profile-chip"><div class="avatar">A</div><div><div class="who">Admin</div><div class="role">Super Admin</div></div><i data-lucide="chevron-down" style="width:14px;height:14px;color:var(--text-dim);margin-left:2px"></i></div>
-          <div class="profile-dropdown"><div class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka</div></div>
+          <button type="button" class="profile-chip" aria-haspopup="menu" aria-expanded="false">
+            <div class="avatar">A</div>
+            <div class="chip-meta"><div class="who">Admin</div><div class="role">Super Admin</div></div>
+            <i data-lucide="chevron-down" class="chip-chevron"></i>
+          </button>
+          <div class="profile-dropdown" role="menu">
+            <div class="pd-head">
+              <div class="pd-name who">Admin</div>
+              <div class="pd-role role">Super Admin</div>
+            </div>
+            <a class="pd-item" href="system-settings.html"><i data-lucide="settings"></i> Settings</a>
+            <div class="pd-sep"></div>
+            <button type="button" class="pd-item danger" data-action="logout"><i data-lucide="log-out"></i> Toka / Logout</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="content">
-      <div class="grid g-4" style="margin-bottom:18px;">
-        <div class="card stat-card"><div class="icon-wrap"><i data-lucide="building-2"></i></div><div class="stat-value" data-stat="tenants">—</div><div class="stat-label">Tenants</div></div>
-        <div class="card stat-card"><div class="icon-wrap"><i data-lucide="router"></i></div><div class="stat-value" data-stat="routers">—</div><div class="stat-label">Routers</div></div>
-        <div class="card stat-card"><div class="icon-wrap"><i data-lucide="users"></i></div><div class="stat-value" data-stat="customers">—</div><div class="stat-label">Customers</div></div>
-        <div class="card stat-card"><div class="icon-wrap"><i data-lucide="wallet"></i></div><div class="stat-value" data-stat="wallet">—</div><div class="stat-label">Wallet (all)</div></div>
+    <div class="content ops-dash">
+      <div class="quick-actions">
+        <a href="sites.html"><span class="qa-ic"><i data-lucide="map-pin"></i></span>Locations</a>
+        <a href="router-health.html"><span class="qa-ic"><i data-lucide="router"></i></span>Routers</a>
+        <a href="commission-rules.html"><span class="qa-ic"><i data-lucide="percent"></i></span>Fees</a>
+        <a href="wallet.html"><span class="qa-ic"><i data-lucide="wallet"></i></span>Wallet</a>
+        <a href="tenants.html"><span class="qa-ic"><i data-lucide="building-2"></i></span>Tenants</a>
+        <a href="agents.html"><span class="qa-ic"><i data-lucide="users"></i></span>Agents</a>
       </div>
 
-      <div class="grid g-2" style="margin-bottom:18px;">
-        <div class="card">
-          <div class="card-head"><h3>Routers</h3><a class="link" href="router-health.html">Open</a></div>
-          <div data-routers><div class="hint">Inapakia…</div></div>
+      <section class="ops-panel">
+        <div class="ops-panel-head">
+          <h2>Router View</h2>
+          <div class="ops-select">All Routers  -  System Wide</div>
         </div>
-        <div class="card">
+        <div class="ops-router-strip" data-router-view>
+          <div class="hint">Inapakia…</div>
+        </div>
+      </section>
+
+      <section class="ops-metrics">
+        <a class="ops-metric m-blue" href="orders.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="revenue-today"> - </div>
+            <div class="ops-metric-label">Income Today</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="shopping-bag"></i>
+        </a>
+        <a class="ops-metric m-green" href="orders.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="revenue"> - </div>
+            <div class="ops-metric-label">Income This Month</div>
+            <div class="ops-metric-link">View Reports <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="bar-chart-3"></i>
+        </a>
+        <a class="ops-metric m-amber" href="customers.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value"><span data-stat="customers-active"> - </span>/<span data-stat="customers-expired"> - </span></div>
+            <div class="ops-metric-label">Active / Expired</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="user"></i>
+        </a>
+        <a class="ops-metric m-red" href="customers.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="customers"> - </div>
+            <div class="ops-metric-label">Total Users</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="users"></i>
+        </a>
+        <a class="ops-metric m-cyan" href="sessions.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="hotspot-online"> - </div>
+            <div class="ops-metric-label">Hotspot Online Users</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="wifi"></i>
+        </a>
+        <a class="ops-metric m-purple" href="tenants.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="tenants"> - </div>
+            <div class="ops-metric-label">Tenants</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="building-2"></i>
+        </a>
+        <a class="ops-metric m-teal" href="wallet.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="wallet"> - </div>
+            <div class="ops-metric-label">Wallet (all)</div>
+            <div class="ops-metric-link">Open Wallet <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="wallet"></i>
+        </a>
+        <a class="ops-metric m-orange" href="sessions.html">
+          <div class="ops-metric-body">
+            <div class="ops-metric-value" data-stat="total-online"> - </div>
+            <div class="ops-metric-label">Total Online Users</div>
+            <div class="ops-metric-link">View All <i data-lucide="chevron-right"></i></div>
+          </div>
+          <i class="ops-metric-bg" data-lucide="users-round"></i>
+        </a>
+      </section>
+
+      <div class="ops-livebar" data-pay-live>
+        <span class="ops-live-dot"></span>
+        <span>Platform services  -  checking…</span>
+      </div>
+
+      <div class="card" id="feeCard">
+        <div class="card-head"><h3>Platform charges</h3><a class="link" href="commission-rules.html">Manage</a></div>
+        <div class="pill-stats" style="margin:0;">
+          <div class="pill-stat"><div class="pv" id="feeSvc"> - </div><div class="pl">Service fee</div></div>
+          <div class="pill-stat"><div class="pv" id="feeWd"> - </div><div class="pl">Withdraw fee</div></div>
+          <div class="pill-stat"><div class="pv" id="feeMin"> - </div><div class="pl">Min withdraw</div></div>
+        </div>
+      </div>
+
+      <section class="ops-panel">
+        <div class="ops-panel-head">
+          <h2>Router Status</h2>
+          <div class="ops-status-pills">
+            <span class="ops-pill ok"><span data-stat="routers-online">0</span> Online</span>
+            <span class="ops-pill bad"><span data-stat="routers-offline">0</span> Offline</span>
+          </div>
+        </div>
+        <div class="ops-router-status" data-router-status>
+          <div class="hint">Inapakia…</div>
+        </div>
+      </section>
+
+      <div class="grid g-2" style="margin-top:4px;">
+        <div class="card ops-side-card">
           <div class="card-head"><h3>Recent payments</h3></div>
           <div data-payments><div class="hint">Inapakia…</div></div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h3>Integrations</h3></div>
-        <div id="integBox" class="hint">Inapakia…</div>
+        <div class="card ops-side-card">
+          <div class="card-head"><h3>Integrations</h3></div>
+          <div id="integBox" class="integ-grid"><div class="hint">Inapakia…</div></div>
+        </div>
       </div>
 
       <div class="footer-note">INVITEES NETWORK · Super Admin</div>
@@ -68,44 +190,64 @@
   </main>
 </div>
 
-<script src="../assets/js/theme.js"></script>
-<script src="../assets/js/api.js"></script>
-<script src="../assets/js/auth.js"></script>
-<script src="../assets/js/dashboard.js"></script>
-<script src="../assets/js/sa-nav.js"></script>
+<script src="../assets/js/theme.js?v=20261204wg"></script>
+<script src="../assets/js/api.js?v=20261204wg"></script>
+<script src="../assets/js/auth.js?v=20261204wg"></script>
+<script src="../assets/js/owner-nav.js?v=20261204wg"></script>
+<script src="../assets/js/role-shell.js?v=20261204wg"></script>
+<script src="../assets/js/invitees-motion.js?v=20261205m"></script>
+<script src="../assets/js/dashboard.js?v=20261204wg"></script>
+<script src="../assets/js/sa-nav.js?v=20261204wg"></script>
+<script src="../assets/js/shell-mobile.js?v=20261204wg"></script>
 <script>
   dimariaGuard('superadmin');
   inviteesSaMountNav('super-admin.html');
+
+  function integRow(label, ok, detail){
+    return `<div class="integ-item"><div><div class="lab">${label}</div><div class="sub">${detail||''}</div></div><span class="badge ${ok?'ok':'warn'}">${ok?'Ready':'Check'}</span></div>`;
+  }
+
   document.addEventListener('DOMContentLoaded', async ()=>{
+    if(window.inviteesMountRoleShell) inviteesMountRoleShell({ active: 'super-admin.html', workspace: 'Workspace' });
+    if(window.lucide) lucide.createIcons();
     try{
       await inviteesLoadDashboard();
-      try{
-        const fees = await dimariaApi.get('/admin/fees');
-        const feeNote = document.createElement('div');
-        feeNote.className = 'card';
-        feeNote.style.marginBottom = '18px';
-        feeNote.innerHTML = `<div class="card-head"><h3>How the platform charges</h3><a class="link" href="commission-rules.html">Manage</a></div>
-          <div class="list-row"><div class="name">Service commission</div><b>${fees.service_fee_percent}%</b></div>
-          <div class="list-row"><div class="name">Withdrawal fee</div><b>${fees.withdraw_fee_percent}%</b></div>
-          <div class="hint">No monthly packages — usage only.</div>`;
-        document.querySelector('.content').insertBefore(feeNote, document.querySelector('.grid.g-4'));
-      }catch(_e){}
-      const integ = await dimariaApi.get('/integrations/status');
-      const box = document.getElementById('integBox');
-      const rows = [
-        ['SMS (RodSMS → Beem)', integ.sms],
-        ['Email (Resend)', integ.email],
-        ['Snippe', integ.snippe],
-        ['Hosting', integ.hosting],
-      ];
-      box.innerHTML = rows.map(([label, val])=>{
-        const ok = val && (val.configured === true || (val.providers && val.providers.length) || val.provider);
-        const detail = typeof val === 'object' ? JSON.stringify(val) : String(val);
-        return `<div class="list-row"><div class="name">${label}<div class="meta" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${detail}</div></div><span class="badge ${ok?'ok':'warn'}">${ok?'Ready':'Check'}</span></div>`;
-      }).join('');
     }catch(e){
-      document.getElementById('integBox').textContent = e.message || 'Failed';
+      document.querySelectorAll('[data-router-view],[data-router-status],[data-payments]').forEach(el=>{
+        el.innerHTML = `<div class="hint" style="color:var(--danger)">${e.message||'Failed to load'}</div>`;
+      });
+      document.querySelectorAll('[data-stat]').forEach(el=>{ if(el.textContent===' - ') el.textContent='0'; });
     }
+
+    try{
+      const fees = await dimariaApi.get('/admin/fees');
+      document.getElementById('feeSvc').textContent = (fees.service_fee_percent||0) + '%';
+      document.getElementById('feeWd').textContent = (fees.withdraw_fee_percent||0) + '%';
+      document.getElementById('feeMin').textContent = 'TZS ' + Number(fees.withdraw_min_tzs||0).toLocaleString('en-TZ');
+    }catch(_e){}
+
+    try{
+      const integ = await dimariaApi.get('/integrations/status');
+      const smsOk = !!(integ.sms && (integ.sms.configured || integ.sms.ok || (integ.sms.providers||[]).length));
+      const emailOk = !!(integ.email && (integ.email.configured || integ.email.ok));
+      const pay = integ.payments || integ.snippe || null;
+      const payOk = !!(pay && pay.configured);
+      const hostOk = !!(integ.hosting && (integ.hosting.configured || integ.hosting.ok || integ.hosting.provider));
+      const payBal = pay && pay.available != null ? (`Balance ${pay.available} ${pay.currency||'TZS'}`) : 'Payment gateway';
+      document.getElementById('integBox').innerHTML = [
+        integRow('SMS', smsOk, smsOk ? 'Connected' : 'Check setup'),
+        integRow('Email', emailOk, emailOk ? 'Connected' : 'Check setup'),
+        integRow('Payments', payOk, payBal),
+        integRow('Hosting', hostOk, hostOk ? 'Connected' : 'Check setup'),
+      ].join('');
+      const live = document.querySelector('[data-pay-live]');
+      if (live) {
+        live.innerHTML = `<span class="ops-live-dot"></span><span>Payments / SMS  -  ${payOk && smsOk ? 'Live services ready' : 'Check integrations'}</span>`;
+      }
+    }catch(e){
+      document.getElementById('integBox').innerHTML = `<div class="hint" style="color:var(--danger)">${e.message||'Could not load integrations'}</div>`;
+    }
+    if(window.lucide) lucide.createIcons();
   });
 </script>
 </body>

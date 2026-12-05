@@ -47,6 +47,7 @@ final class MikroTikClient
             // Approximate Mbps from byte counters is not instantaneous; expose MB transferred instead-ish as mbps placeholder
             $mbps = round(($rx + $tx) / (1024 * 1024) / 60, 2);
 
+            $resource = $this->systemResource();
             return [
                 'ok' => true,
                 'sessions' => $sessions,
@@ -56,6 +57,10 @@ final class MikroTikClient
                     'hotspot_active' => count($active),
                     'ppp_active' => count($ppp),
                     'identity' => $this->systemIdentity(),
+                    'board_name' => (string) ($resource['board-name'] ?? ''),
+                    'version' => (string) ($resource['version'] ?? ''),
+                    'architecture' => (string) ($resource['architecture-name'] ?? ''),
+                    'model' => (string) ($resource['board-name'] ?? 'MikroTik'),
                 ],
             ];
         } catch (\Throwable $e) {
@@ -180,7 +185,7 @@ final class MikroTikClient
                     ]);
                 }
             }
-            // Hotspot *user* profile / policy for vouchers
+            // Hotspot *user* profile / policy for vouchers (hAP ac lite + other SOHO boards)
             try {
                 $up = $this->query('/ip/hotspot/user/profile/print', ['?name=invitees']);
                 if (!$up) {
@@ -190,6 +195,15 @@ final class MikroTikClient
                         '=transparent-proxy=yes',
                         '=comment=INVITEES NETWORK vouchers',
                     ]);
+                } else {
+                    $pid = (string) ($up[0]['.id'] ?? '');
+                    if ($pid !== '') {
+                        $this->write('/ip/hotspot/user/profile/set', [
+                            '=.id=' . $pid,
+                            '=shared-users=1',
+                            '=transparent-proxy=yes',
+                        ]);
+                    }
                 }
             } catch (\Throwable $ignored) {
                 // Older RouterOS builds may differ; vouchers can still use "default"
@@ -232,6 +246,55 @@ final class MikroTikClient
             return (string) ($rows[0]['name'] ?? '');
         } catch (\Throwable) {
             return '';
+        }
+    }
+
+    /** @return array<string,string> */
+    private function systemResource(): array
+    {
+        try {
+            $rows = $this->query('/system/resource/print');
+            return $rows[0] ?? [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Best-effort hotspot defaults tuned for dual-band SOHO boards (hAP ac lite etc).
+     * @return array{ok:bool,message:string,profile?:string}
+     */
+    public function ensureHapHotspotProfile(): array
+    {
+        $base = $this->ensureInviteesUserProfile();
+        try {
+            $this->connect();
+            // Prefer shared-users=1 and keep transparent proxy for captive portal
+            $existing = $this->query('/ip/hotspot/user/profile/print', ['?name=invitees']);
+            if ($existing) {
+                $id = (string) ($existing[0]['.id'] ?? '');
+                if ($id !== '') {
+                    $this->write('/ip/hotspot/user/profile/set', [
+                        '=.id=' . $id,
+                        '=shared-users=1',
+                        '=transparent-proxy=yes',
+                        '=comment=INVITEES NETWORK · hAP / vouchers',
+                    ]);
+                }
+            }
+            return [
+                'ok' => true,
+                'message' => 'hAP hotspot profile ready',
+                'profile' => 'invitees',
+            ];
+        } catch (\Throwable $e) {
+            return [
+                'ok' => (bool) ($base['ok'] ?? false),
+                'message' => $e->getMessage(),
+                'profile' => 'invitees',
+            ];
+        } finally {
+            $this->disconnect();
         }
     }
 

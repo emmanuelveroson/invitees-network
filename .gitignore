@@ -22,3 +22,11 @@ build-activity.log
 # Legacy reference dump (not deployed)
 WIFI BILLING SYSTEM 2026/
 
+
+.env.production.secrets
+.env.wifi
+
+
+storage/backups/*
+!storage/backups/.htaccess
+

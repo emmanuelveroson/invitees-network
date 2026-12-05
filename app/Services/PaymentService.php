@@ -119,17 +119,35 @@ final class PaymentService
                     'push' => $result['push'] ?? null,
                 ];
             }
-            $errors[] = ($result['message'] ?? 'failed') . ' via ' . $gateway->code();
+            $errors[] = (string) ($result['message'] ?? 'failed');
         }
 
-        throw new RuntimeException('All gateways failed: ' . implode('; ', $errors));
+        throw new RuntimeException('Payment failed: ' . implode('; ', $errors));
     }
 
     public function markSnippeWebhook(array $event): ?array
     {
         $data = $event['data'] ?? $event;
+        $object = (string) ($data['object'] ?? ($event['object'] ?? ''));
+        $eventName = (string) ($event['event'] ?? ($event['type'] ?? ''));
         $reference = (string) ($data['reference'] ?? '');
-        $status = (string) ($data['status'] ?? ($event['event'] ?? ''));
+        $status = (string) ($data['status'] ?? $eventName);
+
+        // Payout / disbursement webhooks
+        if (
+            $object === 'payout'
+            || str_starts_with($eventName, 'payout.')
+            || str_starts_with($status, 'payout.')
+            || (isset($data['channel']['type']) && (string) $data['channel']['type'] === 'mobile_money' && isset($data['recipient']))
+        ) {
+            if ($reference === '') {
+                return null;
+            }
+            $wallet = new WalletService($this->db);
+            $updated = $wallet->applyPayoutUpdate($reference, $status, $event);
+            return $updated ? array_merge(['kind' => 'payout', 'reference' => $reference], $updated) : null;
+        }
+
         if (str_starts_with($status, 'payment.')) {
             $status = substr($status, strlen('payment.'));
         }
@@ -154,7 +172,10 @@ final class PaymentService
         $stmt->execute([$reference]);
         $payment = $stmt->fetch();
         if (!$payment) {
-            return null;
+            // Might still be a payout without object tag
+            $wallet = new WalletService($this->db);
+            $asPayout = $wallet->applyPayoutUpdate($reference, $status, $event);
+            return $asPayout ? array_merge(['kind' => 'payout', 'reference' => $reference], $asPayout) : null;
         }
 
         $wasPaid = ($payment['status'] ?? '') === 'paid';
@@ -169,6 +190,7 @@ final class PaymentService
         }
 
         return [
+            'kind' => 'payment',
             'payment_id' => (int) $payment['id'],
             'status' => $dbStatus,
             'reference' => $reference,
@@ -255,7 +277,7 @@ final class PaymentService
                 $tenantId,
                 $amount,
                 'credit',
-                'Snippe payment ' . ($payment['external_ref'] ?? ('#' . $paymentId))
+                'Mobile money payment ' . ($payment['external_ref'] ?? ('#' . $paymentId))
             );
             try {
                 (new CommissionService($this->db))->accrueOnSale(
@@ -314,7 +336,7 @@ final class PaymentService
         return $stmt->fetchAll();
     }
 
-    public function manageOrder(int $tenantId, int $id, string $op, array $extra = []): array
+    public function manageOrder(int $tenantId, int $id, string $op, array $extra = [], ?array $actor = null): array
     {
         $stmt = $this->db->prepare('SELECT * FROM payments WHERE id = ? AND tenant_id = ?');
         $stmt->execute([$id, $tenantId]);
@@ -322,15 +344,91 @@ final class PaymentService
         if (!$pay) {
             throw new RuntimeException('Order not found.');
         }
+        $role = (string) ($actor['role'] ?? '');
         return match ($op) {
             'recheck' => $this->syncReference((string) ($pay['external_ref'] ?? '')),
             'fail' => $this->setOrderStatus($id, 'failed'),
             'cancel' => $this->setOrderStatus($id, 'cancelled'),
-            'confirm' => $this->forcePaid($id),
+            'confirm' => $this->forcePaid($id, $actor),
+            'refund' => $this->refundPayment($id, (string) ($extra['reason'] ?? ''), $actor),
             'note' => $this->setOrderNote($id, (string) ($extra['note'] ?? '')),
             'set_status' => $this->setOrderStatus($id, (string) ($extra['to'] ?? 'pending')),
             default => throw new RuntimeException('Unknown op'),
         };
+    }
+
+    /**
+     * Reverse a paid payment: debit wallet, mark refunded, void unused voucher when possible.
+     *
+     * @param array<string,mixed>|null $actor
+     * @return array<string,mixed>
+     */
+    public function refundPayment(int $paymentId, string $reason = '', ?array $actor = null): array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM payments WHERE id = ? LIMIT 1');
+        $stmt->execute([$paymentId]);
+        $pay = $stmt->fetch();
+        if (!$pay) {
+            throw new RuntimeException('Payment not found.');
+        }
+        $status = (string) ($pay['status'] ?? '');
+        if (!in_array($status, ['paid', 'success', 'completed'], true)) {
+            throw new RuntimeException('Only paid payments can be refunded.');
+        }
+        if (!empty($pay['refunded_at'])) {
+            throw new RuntimeException('Payment already refunded.');
+        }
+
+        $amount = (float) ($pay['amount_tzs'] ?? 0);
+        $tenantId = (int) $pay['tenant_id'];
+        $meta = json_decode((string) ($pay['meta_json'] ?? '{}'), true) ?: [];
+        $code = (string) ($meta['voucher_code'] ?? '');
+
+        // Debit tenant wallet for original amount (commission already separated)
+        (new WalletService($this->db))->credit(
+            $tenantId,
+            -$amount,
+            'debit',
+            'Refund payment #' . $paymentId . ($reason !== '' ? (': ' . $reason) : ''),
+            isset($actor['id']) ? (int) $actor['id'] : null
+        );
+
+        if ($code !== '') {
+            try {
+                $this->db->prepare(
+                    "UPDATE vouchers SET status = 'void' WHERE code = ? AND tenant_id = ? AND status IN ('available','issued')"
+                )->execute([$code, $tenantId]);
+            } catch (\Throwable $e) {
+            }
+        }
+
+        try {
+            $this->db->prepare(
+                "UPDATE payments SET status = 'refunded', refunded_at = CURRENT_TIMESTAMP, refund_amount = ?, note = ? WHERE id = ?"
+            )->execute([$amount, $reason !== '' ? $reason : 'Refunded', $paymentId]);
+        } catch (\Throwable $e) {
+            $meta['refunded'] = true;
+            $meta['refund_reason'] = $reason;
+            $meta['refund_amount'] = $amount;
+            $this->db->prepare("UPDATE payments SET status = 'refunded', meta_json = ? WHERE id = ?")
+                ->execute([json_encode($meta), $paymentId]);
+        }
+
+        (new AuditService($this->db))->log(
+            'payment.refund',
+            isset($actor['id']) ? (int) $actor['id'] : null,
+            $tenantId,
+            'payment',
+            (string) $paymentId,
+            ['amount' => $amount, 'reason' => $reason]
+        );
+
+        return [
+            'payment_id' => $paymentId,
+            'status' => 'refunded',
+            'amount' => $amount,
+            'voucher_voided' => $code !== '',
+        ];
     }
 
     private function setOrderStatus(int $id, string $status): array
@@ -353,10 +451,28 @@ final class PaymentService
         return ['payment_id' => $id, 'note' => $note];
     }
 
-    private function forcePaid(int $id): array
+    /** @param array<string,mixed>|null $actor */
+    private function forcePaid(int $id, ?array $actor = null): array
     {
+        $role = (string) ($actor['role'] ?? '');
+        if ($role !== 'superadmin') {
+            throw new RuntimeException('Manual confirm is restricted to Super Admin. Use recheck against the payment gateway.');
+        }
+        $note = trim((string) ($actor['_confirm_note'] ?? ''));
+        if ($note === '') {
+            // allow when called with explicit note in actor bag from API
+        }
         $this->db->prepare("UPDATE payments SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = ?")->execute([$id]);
-        return $this->fulfillPaidPayment($id) + ['payment_id' => $id, 'status' => 'paid'];
+        $out = $this->fulfillPaidPayment($id) + ['payment_id' => $id, 'status' => 'paid'];
+        (new AuditService($this->db))->log(
+            'payment.force_paid',
+            isset($actor['id']) ? (int) $actor['id'] : null,
+            null,
+            'payment',
+            (string) $id,
+            ['note' => $note]
+        );
+        return $out;
     }
 
     private function orderedEnabled(int $tenantId): array

@@ -129,13 +129,25 @@ final class CommissionService
             ->execute([$sellerId]);
     }
 
-    public function markInvoicePaid(int $invoiceId): array
+    public function markInvoicePaid(int $invoiceId, ?int $actorUserId = null, ?string $actorRole = null): array
     {
         $stmt = $this->db->prepare('SELECT * FROM commission_invoices WHERE id = ?');
         $stmt->execute([$invoiceId]);
         $inv = $stmt->fetch();
         if (!$inv) {
             throw new RuntimeException('Invoice not found.');
+        }
+        // Resellers may only mark their own unpaid platform invoices after real payment ops — restrict self-serve
+        if ($actorRole && $actorRole !== 'superadmin' && $actorRole !== 'bizowner') {
+            if ((int) $inv['seller_id'] !== (int) $actorUserId) {
+                throw new RuntimeException('Forbidden for this invoice.');
+            }
+            throw new RuntimeException('Commission invoices must be marked paid by Super Admin or business owner after payment confirmation.');
+        }
+        if ($actorRole === 'bizowner') {
+            // owner can mark invoices for sellers linked to their tenant
+            $tid = (int) ($inv['tenant_id'] ?? 0);
+            // ownership checked by caller via tenant scope when possible
         }
         $this->db->prepare("UPDATE commission_invoices SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = ?")
             ->execute([$invoiceId]);
@@ -145,7 +157,146 @@ final class CommissionService
         if ((int) $left->fetchColumn() === 0) {
             $this->unlockSeller((int) $inv['seller_id']);
         }
+        (new AuditService($this->db))->log(
+            'commission.invoice.paid',
+            $actorUserId,
+            isset($inv['tenant_id']) ? (int) $inv['tenant_id'] : null,
+            'commission_invoice',
+            (string) $invoiceId
+        );
         return $inv;
+    }
+
+    /**
+     * Withdraw seller commission balance to mobile money.
+     *
+     * @return array<string,mixed>
+     */
+    public function withdrawSeller(int $sellerId, float $amount, string $phone, ?int $actorId = null): array
+    {
+        if ($amount <= 0) {
+            throw new RuntimeException('Amount must be greater than zero.');
+        }
+        $fees = new PlatformFees($this->db);
+        $min = $fees->withdrawMinTzs();
+        if ($amount < $min) {
+            throw new RuntimeException('Minimum withdrawal is TZS ' . number_format($min, 0, '.', ',') . '.');
+        }
+        $feePct = $fees->withdrawPercent();
+        $fee = round($amount * ($feePct / 100), 2);
+        $net = round($amount - $fee, 2);
+        if ($net < 5000) {
+            throw new RuntimeException('After fees, net payout must be at least TZS 5,000.');
+        }
+
+        $phoneNorm = preg_replace('/[\s\-()]/', '', $phone) ?? '';
+        $phoneNorm = ltrim($phoneNorm, '+');
+        if (str_starts_with($phoneNorm, '0') && strlen($phoneNorm) === 10) {
+            $phoneNorm = '255' . substr($phoneNorm, 1);
+        }
+        if ($phoneNorm === '') {
+            throw new RuntimeException('Mobile money phone required.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $u = $this->db->prepare('SELECT * FROM users WHERE id = ?');
+            if (Database::driver() === 'mysql') {
+                $u = $this->db->prepare('SELECT * FROM users WHERE id = ? FOR UPDATE');
+            }
+            $u->execute([$sellerId]);
+            $user = $u->fetch();
+            if (!$user) {
+                throw new RuntimeException('Seller not found.');
+            }
+            $bal = (float) ($user['seller_balance'] ?? 0);
+            if ($bal < $amount) {
+                throw new RuntimeException('Insufficient seller balance.');
+            }
+            $this->db->prepare('UPDATE users SET seller_balance = ? WHERE id = ?')
+                ->execute([round($bal - $amount, 2), $sellerId]);
+
+            $ref = 'SP-' . strtoupper(bin2hex(random_bytes(4)));
+            $this->db->prepare(
+                'INSERT INTO seller_payouts (seller_id, amount, fee, net_amount, phone, reference, status, note, created_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([
+                $sellerId,
+                $amount,
+                $fee,
+                $net,
+                $phoneNorm,
+                $ref,
+                'pending',
+                'Seller commission payout',
+                $actorId,
+            ]);
+            $payoutId = (int) $this->db->lastInsertId();
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+
+        $gateway = new \DiMaria\Gateways\SnippeGateway();
+        if (!$gateway->configured() || $fees->payoutMode() !== 'auto') {
+            // ledger-style pending record kept; finance can pay manually
+            (new AuditService($this->db))->log('seller.payout.pending', $actorId, null, 'seller_payout', (string) $payoutId, [
+                'reference' => $ref,
+                'amount' => $amount,
+            ]);
+            return [
+                'id' => $payoutId,
+                'reference' => $ref,
+                'amount' => $amount,
+                'fee' => $fee,
+                'net' => $net,
+                'status' => 'pending',
+                'message' => 'Seller payout recorded. Automatic rail unavailable — finance will complete.',
+            ];
+        }
+
+        $res = $gateway->disburse([
+            'amount_tzs' => $net,
+            'phone' => $phoneNorm,
+            'recipient_name' => (string) ($user['full_name'] ?? 'Seller'),
+            'narration' => 'INVITEES seller payout ' . $ref,
+            'idempotency_key' => $ref,
+            'metadata' => ['seller_payout_id' => (string) $payoutId, 'local_reference' => $ref],
+        ]);
+        if (empty($res['ok'])) {
+            // refund seller balance
+            $this->db->prepare('UPDATE users SET seller_balance = COALESCE(seller_balance,0) + ? WHERE id = ?')
+                ->execute([$amount, $sellerId]);
+            $this->db->prepare("UPDATE seller_payouts SET status = 'failed', note = ? WHERE id = ?")
+                ->execute([(string) ($res['message'] ?? 'Payout failed'), $payoutId]);
+            throw new RuntimeException((string) ($res['message'] ?? 'Seller payout failed'));
+        }
+
+        $ext = (string) ($res['reference'] ?? '');
+        $st = strtolower((string) ($res['status'] ?? 'pending')) === 'completed' ? 'completed' : 'pending';
+        $this->db->prepare(
+            'UPDATE seller_payouts SET status = ?, external_ref = ?, completed_at = CASE WHEN ? = \'completed\' THEN CURRENT_TIMESTAMP ELSE NULL END WHERE id = ?'
+        )->execute([$st, $ext !== '' ? $ext : null, $st, $payoutId]);
+
+        (new AuditService($this->db))->log('seller.payout', $actorId, null, 'seller_payout', (string) $payoutId, [
+            'reference' => $ref,
+            'status' => $st,
+            'net' => $net,
+        ]);
+
+        return [
+            'id' => $payoutId,
+            'reference' => $ref,
+            'external_ref' => $ext !== '' ? $ext : null,
+            'amount' => $amount,
+            'fee' => $fee,
+            'net' => $net,
+            'status' => $st,
+            'message' => $st === 'completed' ? 'Seller payout completed' : 'Seller payout submitted',
+        ];
     }
 
     public function sellerSummary(int $sellerId): array

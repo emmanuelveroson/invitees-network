@@ -1,0 +1,69 @@
+/* ============================================================
+   INVITEES NETWORK - dashboard/auth background policy
+   Auth: portrait art fills devices (cover on phones, cover on desktop).
+   Dashboards: light solid (no photo wash).
+   ============================================================ */
+
+:root{
+  --fintech-photo: url("../brand/auth-bg.jpg");
+  --fintech-photo-1: none;
+  --fintech-photo-2: none;
+  --fintech-photo-3: none;
+}
+
+[data-theme="ops"] body:not(.auth-fintech),
+[data-theme="invitees"] body:not(.auth-fintech),
+body.ops-body{
+  background-color: var(--bg, #F3F4F6) !important;
+  background-image: none !important;
+  background-attachment: scroll !important;
+}
+
+body.auth-fintech{
+  background-color: #000 !important;
+  background-image: var(--fintech-photo) !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: scroll !important;
+  min-height: 100svh;
+  min-height: 100dvh;
+}
+
+.shell,
+.main,
+.content{
+  background-image: none;
+}
+
+body.auth-fintech .auth-form-col,
+body.auth-fintech .center-screen{
+  background-image: none;
+}
+
+body.auth-fintech .auth-card,
+body.auth-fintech .glass-panel.auth-card{
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Phones: fill screen, keep face/visor in frame (not letterboxed) */
+@media (max-width: 960px){
+  body.auth-fintech{
+    background-size: cover !important;
+    background-position: center 22% !important;
+    background-attachment: scroll !important;
+  }
+  body.auth-fintech .auth-form-col,
+  body.auth-fintech .center-screen{
+    background-color: transparent;
+  }
+}
+
+@media (min-width: 961px){
+  body.auth-fintech{
+    background-size: cover !important;
+    background-position: center center !important;
+  }
+}
