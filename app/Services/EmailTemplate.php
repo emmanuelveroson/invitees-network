@@ -147,11 +147,11 @@ final class EmailTemplate
     {
         $purpose = strtolower($purpose);
         $map = [
-            'login' => ['Login verification', 'Use this code to finish signing in to your INVITEES NETWORK account.'],
-            'signup' => ['Confirm your phone', 'Enter this code to verify your phone and activate your account.'],
-            'reset' => ['Password reset code', 'Enter this code to continue resetting your password securely.'],
+            'login' => ['Login OTP', 'Use this code to finish signing in to your INVITEES NETWORK account.'],
+            'signup' => ['Signup OTP', 'Enter this code to verify your phone and activate your business account.'],
+            'reset' => ['Password reset OTP', 'Enter this code to continue resetting your password securely.'],
         ];
-        [$title, $intro] = $map[$purpose] ?? ['Verification code', 'Use this INVITEES NETWORK verification code to continue.'];
+        [$title, $intro] = $map[$purpose] ?? ['Verification OTP', 'Use this INVITEES NETWORK verification code to continue.'];
         $details = [
             ['label' => 'Valid for', 'value' => $minutes . ' minutes'],
             ['label' => 'Channel', 'value' => 'SMS + Email'],
@@ -163,7 +163,8 @@ final class EmailTemplate
             $details[] = ['label' => 'Email', 'value' => $emailHint];
         }
         $html = self::render([
-            'preheader' => $title . ': ' . $code,
+            // Gmail shows preheader; keep code visible for quick find
+            'preheader' => "Your OTP is {$code}. Valid {$minutes} minutes.",
             'eyebrow' => 'Secure access',
             'title' => $title,
             'intro' => $intro,
@@ -174,10 +175,12 @@ final class EmailTemplate
             'cta_url' => self::appUrl('pages/auth/login.html'),
             'footnote' => 'Never share this code. INVITEES NETWORK staff will never ask for it.',
         ]);
-        $text = self::brandName() . " {$title}\n\nCode: {$code}\nValid for {$minutes} minutes.\n"
+        $text = self::brandName() . " {$title}\n\nYour OTP code is: {$code}\nValid for {$minutes} minutes.\n"
+            . "If you did not request this, ignore this email.\n"
             . self::appUrl('pages/auth/login.html');
+        // Subject includes OTP keyword so Gmail search / filters catch it (not Promotions-looking).
         return [
-            'subject' => self::brandName() . ' · ' . $title,
+            'subject' => self::brandName() . " OTP {$code}",
             'html' => $html,
             'text' => $text,
         ];
