@@ -81,6 +81,7 @@
     logout: function () { return request("/auth/logout", { method: "POST", body: {} }); },
     me: function () { return request("/auth/me"); },
     verifyOtp: function (body) { return request("/auth/otp/verify", { method: "POST", body: body }); },
+    resendOtp: function (body) { return request("/auth/otp/resend", { method: "POST", body: body }); },
     forgot: function (body) { return request("/auth/forgot", { method: "POST", body: body }); },
     reset: function (body) { return request("/auth/reset", { method: "POST", body: body }); },
   };

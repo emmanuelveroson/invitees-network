@@ -42,10 +42,12 @@ final class SmsService
                 sprintf("[%s] DRY-RUN to=%s msg=%s\n", date('c'), $phone, $message),
                 FILE_APPEND
             );
+            // Never pretend OTP/SMS succeeded when no provider key is configured.
             return [
-                'ok' => true,
+                'ok' => false,
                 'provider' => null,
                 'dry_run' => true,
+                'message' => 'SMS not sent (RODSMS_API_KEY missing)',
                 'attempts' => [],
             ];
         }
@@ -130,7 +132,8 @@ final class SmsService
 
         $jobs = [];
         $map = [];
-        if ($provider instanceof \DiMaria\Sms\RodSmsProvider) {
+        $useParallelSms = $provider instanceof \DiMaria\Sms\RodSmsProvider;
+        if ($useParallelSms) {
             $key = (string) env('RODSMS_API_KEY', '');
             $sender = (string) env('RODSMS_SENDER_ID', env('SMS_SENDER_ID', 'INVITEES'));
             $jobs[] = [
@@ -186,18 +189,37 @@ final class SmsService
                 $res = $results[$i] ?? ['ok' => false, 'json' => null, 'error' => 'no response', 'status' => 0, 'body' => ''];
                 if ($kind === 'sms') {
                     $ok = $res['ok'] && (($res['json']['success'] ?? false) === true);
-                    $sms = [
-                        'ok' => $ok,
-                        'provider' => 'rodsms',
-                        'attempts' => [[
+                    if (!$ok) {
+                        // Fallback host if www endpoint fails
+                        $fallback = $provider->send($phone, $msg, [
+                            'otp' => true,
+                            'sms_type' => 'otp',
+                            'idempotency_key' => 'otp-' . $purpose . '-' . $phone . '-' . substr(hash('sha256', $code), 0, 8),
+                            'timeout' => 12,
+                        ]);
+                        $ok = !empty($fallback['ok']);
+                        $sms = [
                             'ok' => $ok,
                             'provider' => 'rodsms',
-                            'message' => $ok
-                                ? 'SMS queued'
-                                : (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'SMS send failed')),
-                        ]],
-                    ];
-                    $this->logSms('rodsms', $phone, $ok, $ok ? 'SMS queued' : (string) (($res['json']['error']['message'] ?? null) ?: ($res['error'] ?: 'fail')));
+                            'attempts' => [[
+                                'ok' => $ok,
+                                'provider' => 'rodsms',
+                                'message' => $ok ? 'SMS queued' : (string) ($fallback['message'] ?? 'SMS send failed'),
+                            ]],
+                        ];
+                        $this->logSms('rodsms', $phone, $ok, $ok ? 'SMS queued' : (string) ($fallback['message'] ?? 'fail'));
+                    } else {
+                        $sms = [
+                            'ok' => true,
+                            'provider' => 'rodsms',
+                            'attempts' => [[
+                                'ok' => true,
+                                'provider' => 'rodsms',
+                                'message' => 'SMS queued',
+                            ]],
+                        ];
+                        $this->logSms('rodsms', $phone, true, 'SMS queued');
+                    }
                 } else {
                     $ok = !empty($res['ok']);
                     $mail = [

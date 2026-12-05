@@ -225,6 +225,18 @@ try {
             Response::ok(['data' => $result], !empty($result['user']) ? 'Logged in' : 'OTP verified');
         })(),
 
+        $path === '/auth/otp/resend' && Request::method() === 'POST' => (function () use ($auth) {
+            $data = Request::json();
+            $result = $auth->resendOtp(
+                (string) ($data['phone'] ?? ''),
+                (string) ($data['purpose'] ?? 'signup')
+            );
+            $msg = !empty($result['delivery_ok'])
+                ? 'OTP resent.'
+                : 'OTP generated but SMS/email delivery failed. Check spam or try again.';
+            Response::ok(['data' => $result], $msg);
+        })(),
+
         $path === '/auth/forgot' && Request::method() === 'POST' => (function () use ($auth) {
             $data = Request::json();
             $result = $auth->requestPasswordReset((string) ($data['identifier'] ?? ''));

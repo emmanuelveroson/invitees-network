@@ -316,21 +316,68 @@
     const b = document.querySelector("[data-resend]");
     if(!b) return;
     let t = 45;
+    let timer = null;
     b.classList.add("disabled");
-    const tick = ()=>{
-      if(t <= 0){
-        b.textContent = "Tuma tena msimbo";
-        b.classList.remove("disabled");
-        return;
-      }
-      b.textContent = "Tuma tena baada ya "+t+"s";
-      t--;
-      setTimeout(tick, 1000);
+    const startCooldown = ()=>{
+      if(timer) clearTimeout(timer);
+      b.classList.add("disabled");
+      const tick = ()=>{
+        if(t <= 0){
+          b.textContent = "Tuma tena msimbo";
+          b.classList.remove("disabled");
+          return;
+        }
+        b.textContent = "Tuma tena baada ya "+t+"s";
+        t--;
+        timer = setTimeout(tick, 1000);
+      };
+      tick();
     };
-    tick();
-    b.addEventListener("click", ()=>{
+    startCountdown();
+    b.addEventListener("click", async ()=>{
       if(b.classList.contains("disabled")) return;
-      t = 45; b.classList.add("disabled"); tick();
+      const ctx = qs("ctx") || "signup";
+      const purpose = ctx === "reset" ? "reset" : (ctx === "login" ? "login" : "signup");
+      const pending = (()=>{ try{return JSON.parse(localStorage.getItem(PENDING_KEY)||"null");}catch(e){return null;} })();
+      const phone = (pending && pending.phone) || qs("phone") || "";
+      b.classList.add("disabled");
+      b.textContent = "Inatuma…";
+      try{
+        if(!apiReady()) throw new Error("API haipatikani");
+        const res = await dimariaApi.resendOtp({ phone, purpose });
+        const d = (res && res.data) || {};
+        localStorage.setItem(PENDING_KEY, JSON.stringify(Object.assign({}, pending || {}, {
+          phone: d.phone || phone,
+          phone_hint: d.phone_hint || (pending && pending.phone_hint) || null,
+          email_hint: d.email_hint || (pending && pending.email_hint) || null,
+          channels: d.channels || [],
+          sms_ok: !!d.sms_ok,
+          email_ok: !!d.email_ok,
+          otp_demo: d.otp_demo || null,
+          ctx: purpose,
+        })));
+        const lede = document.getElementById("otpLede");
+        if(lede){
+          const phoneHint = d.phone_hint || phone || "namba yako";
+          const emailHint = d.email_hint || null;
+          if(d.sms_ok && d.email_ok){
+            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>SMS</b> (<b>'+phoneHint+'</b>) na <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+'. Angalia spam folder pia.';
+          } else if(d.sms_ok){
+            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>SMS</b> kwenda <b>'+phoneHint+'</b>.';
+          } else if(d.email_ok){
+            lede.innerHTML = 'Tumetuma msimbo tena kwa <b>email</b>'+(emailHint?' (<b>'+emailHint+'</b>)':'')+'. Angalia inbox/spam.';
+          } else {
+            lede.innerHTML = 'Hatukuweza kutuma SMS wala email. Hakikisha namba/email ni sahihi, kisha jaribu tena.';
+          }
+        }
+        if(d.otp_demo){
+          alert("Dev OTP: " + d.otp_demo);
+        }
+      }catch(err){
+        alert(err.message || "Imeshindikana kutuma OTP tena");
+      }
+      t = 45;
+      startCountdown();
     });
   }
 
@@ -435,9 +482,23 @@
           localStorage.setItem(PENDING_KEY, JSON.stringify({
             role,
             phone: res.data.phone,
+            phone_hint: res.data.phone_hint || null,
+            email_hint: res.data.email_hint || null,
+            channels: res.data.channels || [],
+            sms_ok: !!res.data.sms_ok,
+            email_ok: !!res.data.email_ok,
             name: form.querySelector("[name='full_name']").value,
             otp_demo: res.data.otp_demo || null,
+            ctx: "signup",
           }));
+          if(!res.data.sms_ok && !res.data.email_ok){
+            btn.disabled = false;
+            btn.innerHTML = '<i data-lucide="user-plus" style="width:15px;height:15px"></i> Fungua Akaunti';
+            if(window.lucide) lucide.createIcons();
+            showFormError(form, "Akaunti imeundwa, lakini SMS na email hazikutumwa. Bonyeza Tuma tena kwenye ukurasa wa OTP au jaribu namba/email nyingine.");
+            location.href = "verify-otp.html?ctx=signup&phone="+encodeURIComponent(res.data.phone);
+            return;
+          }
           location.href = "verify-otp.html?ctx=signup&phone="+encodeURIComponent(res.data.phone);
         } else {
           localStorage.setItem(PENDING_KEY, JSON.stringify({ role, phone, name: form.querySelector("[name='full_name']").value }));
@@ -487,37 +548,25 @@
     const ctx = qs("ctx") || "signup";
     const pending = (()=>{ try{return JSON.parse(localStorage.getItem(PENDING_KEY)||"null");}catch(e){return null;} })();
     const lede = document.getElementById("otpLede");
-    if(lede && ctx === "login"){
+    if(lede && (ctx === "login" || ctx === "signup" || ctx === "reset")){
       const phoneHint = (pending && pending.phone_hint) || qs("phone") || "namba yako";
       const emailHint = (pending && pending.email_hint) || null;
-      const smsOk = pending ? pending.sms_ok !== false && (pending.sms_ok === true || (pending.channels||[]).includes("sms")) : true;
-      const emailOk = pending ? !!pending.email_ok || (pending.channels||[]).includes("email") : false;
-      const parts = [];
-      if(smsOk){
-        parts.push('kwa <b>SMS</b> kwenda <b id="phoneShown">' + phoneHint + '</b>');
-      } else {
-        parts.push('SMS haikufanikiwa kwa <b id="phoneShown">' + phoneHint + '</b>');
-      }
-      if(emailHint || emailOk){
-        if(emailOk){
-          parts.push('kwa <b>email</b> (<b>' + (emailHint || "email yako") + '</b>)');
-        } else {
-          parts.push('email haikutumwa (<b>' + (emailHint || "email yako") + '</b>)');
-        }
-      }
+      const smsOk = pending ? (pending.sms_ok === true || (pending.channels||[]).includes("sms")) : true;
+      const emailOk = pending ? (pending.email_ok === true || (pending.channels||[]).includes("email")) : false;
       if(smsOk && emailOk){
-        lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 ' + parts.join(' na ') + '. Angalia inbox au SMS.';
+        lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 kwa <b>SMS</b> (<b id="phoneShown">' + phoneHint + '</b>) na <b>email</b>'
+          + (emailHint ? ' (<b>' + emailHint + '</b>)' : '') + '. Angalia SMS, inbox, na spam.';
       } else if(smsOk && !emailOk){
         lede.innerHTML = 'Tumetuma msimbo kwa <b>SMS</b> kwenda <b id="phoneShown">' + phoneHint + '</b>'
-          + (emailHint ? '. Email haikutumwa sasa — tumia SMS.' : '. Angalia SMS yako.');
+          + (emailHint ? '. Email haikutumwa — tumia SMS au bonyeza Tuma tena.' : '. Angalia SMS yako.');
       } else if(!smsOk && emailOk){
-        lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b> (<b>' + (emailHint || "email yako") + '</b>). SMS haikufanikiwa — angalia inbox.';
+        lede.innerHTML = 'Tumetuma msimbo kwa <b>email</b>' + (emailHint ? ' (<b>' + emailHint + '</b>)' : '')
+          + '. SMS haikufanikiwa — angalia inbox/spam, au bonyeza Tuma tena.';
+      } else if(pending){
+        lede.innerHTML = 'Hatukuweza kutuma msimbo kwa SMS wala email kwa sasa. Bonyeza <b>Tuma tena msimbo</b> au angalia namba/email yako.';
       } else {
-        lede.innerHTML = 'Hatukuweza kutuma msimbo kwa SMS wala email. Jaribu tena baadaye.';
+        lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6. Angalia SMS au email yako (hata spam).';
       }
-    } else if(lede && ctx !== "login"){
-      lede.innerHTML = 'Tumetuma msimbo wa tarakimu 6 kwa SMS kwenda <b id="phoneShown" style="color:var(--text)">'
-        + (qs("phone") || "namba yako") + '</b>.';
     }
     if(pending && pending.otp_demo){
       const hint = document.createElement("div");

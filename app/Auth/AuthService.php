@@ -337,22 +337,115 @@ final class AuthService
         $stmt = $this->db->prepare('SELECT email FROM users WHERE id = ? LIMIT 1');
         $stmt->execute([$userId]);
         $email = trim((string) ($stmt->fetchColumn() ?: '')) ?: null;
-        $code = $this->otp->issue($phone, 'signup', $userId);
-        $mins = (int) env('OTP_TTL_MINUTES', 10);
-        $tpl = \DiMaria\Services\EmailTemplate::otp('signup', $code, $mins, $this->maskPhone($phone), $email ? $this->maskEmail($email) : null);
-        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, 'signup', $email, $tpl);
-        $sms = $bundle['sms'] ?? ['ok' => false];
-        return [
+        return $this->dispatchOtp($phone, 'signup', $userId, $email) + [
             'user_id' => $userId,
+            'role' => $role,
+        ];
+    }
+
+    /**
+     * Re-send OTP for signup / login / reset.
+     * @return array{phone:string,phone_hint:string,email_hint:?string,channels:list<string>,sms_ok:bool,email_ok:bool,sms_provider:?string,otp_demo:?string}
+     */
+    public function resendOtp(string $phone, string $purpose): array
+    {
+        $purpose = strtolower(trim($purpose));
+        if (!in_array($purpose, ['signup', 'login', 'reset'], true)) {
+            throw new RuntimeException('Unsupported OTP purpose.');
+        }
+        $phone = $this->normalizePhone($phone);
+        if ($purpose === 'login') {
+            $pending = $this->normalizePhone((string) ($_SESSION['pending_login_phone'] ?? ''));
+            if ($pending !== '') {
+                $phone = $pending;
+            }
+            $pendingId = (int) ($_SESSION['pending_login_user_id'] ?? 0);
+            if ($pendingId <= 0 || $phone === '') {
+                throw new RuntimeException('Login session expired. Sign in again.');
+            }
+            $stmt = $this->db->prepare('SELECT id, email, phone FROM users WHERE id = ? LIMIT 1');
+            $stmt->execute([$pendingId]);
+            $user = $stmt->fetch() ?: null;
+            if (!$user) {
+                throw new RuntimeException('Login session expired. Sign in again.');
+            }
+            $email = trim((string) ($user['email'] ?? '')) ?: null;
+            return $this->dispatchOtp($phone, 'login', $pendingId, $email);
+        }
+        if ($purpose === 'reset') {
+            $pending = $this->normalizePhone((string) ($_SESSION['pending_reset_phone'] ?? ''));
+            if ($pending !== '') {
+                $phone = $pending;
+            }
+            $user = $this->findUserByIdentifier($phone);
+            if (!$user) {
+                // Do not leak existence
+                return [
+                    'phone' => $phone,
+                    'phone_hint' => $this->maskPhone($phone),
+                    'email_hint' => null,
+                    'channels' => [],
+                    'sms_ok' => false,
+                    'email_ok' => false,
+                    'sms_provider' => null,
+                    'otp_demo' => null,
+                ];
+            }
+            $phone = $this->normalizePhone((string) $user['phone']);
+            $_SESSION['pending_reset_phone'] = $phone;
+            $email = trim((string) ($user['email'] ?? '')) ?: null;
+            return $this->dispatchOtp($phone, 'reset', (int) $user['id'], $email);
+        }
+
+        // signup
+        if ($phone === '' || str_contains($phone, '*')) {
+            throw new RuntimeException('Phone is required to resend OTP.');
+        }
+        $stmt = $this->db->prepare('SELECT id, email, phone_verified_at FROM users WHERE phone = ? LIMIT 1');
+        $stmt->execute([$phone]);
+        $user = $stmt->fetch() ?: null;
+        if (!$user) {
+            throw new RuntimeException('Account not found. Register again.');
+        }
+        if (!empty($user['phone_verified_at'])) {
+            throw new RuntimeException('Phone already verified. Sign in instead.');
+        }
+        $email = trim((string) ($user['email'] ?? '')) ?: null;
+        return $this->dispatchOtp($phone, 'signup', (int) $user['id'], $email);
+    }
+
+    /**
+     * @return array{phone:string,phone_hint:string,email_hint:?string,channels:list<string>,sms_ok:bool,email_ok:bool,sms_provider:?string,otp_demo:?string,delivery_ok:bool}
+     */
+    private function dispatchOtp(string $phone, string $purpose, int $userId, ?string $email): array
+    {
+        $phone = $this->normalizePhone($phone);
+        $code = $this->otp->issue($phone, $purpose, $userId);
+        $mins = (int) env('OTP_TTL_MINUTES', 10);
+        $tpl = \DiMaria\Services\EmailTemplate::otp(
+            $purpose,
+            $code,
+            $mins,
+            $this->maskPhone($phone),
+            $email ? $this->maskEmail($email) : null
+        );
+        $bundle = $this->sms->sendOtpWithOptionalEmail($phone, $code, $purpose, $email, $tpl);
+        $sms = $bundle['sms'] ?? ['ok' => false];
+        $smsOk = !empty($sms['ok']) && empty($sms['dry_run']);
+        $emailOk = !empty($bundle['email']['ok']);
+        return [
             'phone' => $phone,
             'phone_hint' => $this->maskPhone($phone),
-            'role' => $role,
+            'email_hint' => $email ? $this->maskEmail($email) : null,
+            'channels' => array_values(array_filter([
+                $smsOk ? 'sms' : null,
+                $emailOk ? 'email' : null,
+            ])),
             'sms_provider' => $sms['provider'] ?? null,
-            'sms_ok' => (bool) ($sms['ok'] ?? false),
-            'email_ok' => !empty($bundle['email']['ok']),
-            'otp_demo' => ((bool) env('APP_DEBUG', false) && empty($sms['ok']) && empty($bundle['email']['ok']))
-                ? $code
-                : null,
+            'sms_ok' => $smsOk,
+            'email_ok' => $emailOk,
+            'delivery_ok' => $smsOk || $emailOk,
+            'otp_demo' => ((bool) env('APP_DEBUG', false) && !$smsOk && !$emailOk) ? $code : null,
         ];
     }
 

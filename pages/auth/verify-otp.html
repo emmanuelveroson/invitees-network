@@ -43,15 +43,15 @@
   </div>
 </div>
 
-<script src="../../assets/js/theme.js?v=20261205otp3"></script>
-<script src="../../assets/js/api.js?v=20261205otp3"></script>
-<script src="../../assets/js/auth.js?v=20261205sess"></script>
-<script src="../../assets/js/invitees-motion.js?v=20261205otp3"></script>
+<script src="../../assets/js/theme.js?v=20261205otp4"></script>
+<script src="../../assets/js/api.js?v=20261205otp4"></script>
+<script src="../../assets/js/auth.js?v=20261205otp4"></script>
+<script src="../../assets/js/invitees-motion.js?v=20261205otp4"></script>
 <script>
 document.addEventListener('DOMContentLoaded', ()=>{
-  const p = new URLSearchParams(location.search);
-  const phone = p.get('phone');
-  if(phone) document.getElementById('phoneShown').textContent = phone;
+  const el = document.getElementById('phoneShown');
+  const phone = new URLSearchParams(location.search).get('phone');
+  if(el && phone) el.textContent = phone;
 });
 </script>
 </body>
